@@ -20,7 +20,7 @@ public class EventsController(IEventService _eventsService) : ControllerBase
     /// <param name="pageSize"></param>
     /// <returns></returns>
     [HttpGet]
-    public ActionResult<List<Event>> GetAllEvents(
+    public ActionResult<PaginatedResult<Event>> GetAllEvents(
         [FromQuery] string? title,
         [FromQuery] DateTime? from,
         [FromQuery] DateTime? to,

@@ -1,10 +1,39 @@
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.OpenApi.Models;
 using Sprint1;
 using System.Reflection;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddControllers();
+builder.Services.AddControllers()
+     .ConfigureApiBehaviorOptions(options =>
+     {
+         options.InvalidModelStateResponseFactory = context =>
+         {
+             var logger = context.HttpContext.RequestServices
+                 .GetRequiredService<ILogger<Program>>();
+
+             var errors = string.Join("; ", context.ModelState.Values
+                 .SelectMany(v => v.Errors)
+                 .Select(e => e.ErrorMessage));
+
+             logger.LogWarning("Ошибка валидации для пути {Path}: {Errors}",
+                 context.HttpContext.Request.Path, errors);
+
+             // Возвращаем стандартный ProblemDetails
+             var problemDetails = new ValidationProblemDetails(context.ModelState)
+             {
+                 Status = StatusCodes.Status400BadRequest,
+                 Title = "Произошла одна или несколько ошибок валидации.",
+                 Detail = errors,
+                 Instance = context.HttpContext.Request.Path
+             };
+
+             return new BadRequestObjectResult(problemDetails);          
+         };
+     });
 builder.Services.AddSingleton<IEventService, EventService>();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>
@@ -19,8 +48,26 @@ builder.Services.AddSwaggerGen(options =>
     options.IncludeXmlComments(xmlPath);
 });
 
+builder.Services.AddProblemDetails(options =>
+{
+    options.CustomizeProblemDetails = context =>
+    {
+        var statusCode = context.HttpContext.Response.StatusCode;
+        context.ProblemDetails.Status ??= statusCode;
+        context.ProblemDetails.Title ??= ReasonPhrases.GetReasonPhrase(statusCode);
+        context.ProblemDetails.Instance ??= context.HttpContext.Request.Path;
+
+        // Если ответ пришёл без исключения (например, 404 от роутинга), заполняем Detail
+        if (context.Exception is null && context.ProblemDetails.Detail is null && statusCode == 404)
+        {
+            context.ProblemDetails.Detail = "Маршрут или ресурс не найден.";
+        }
+    };
+});
 
 var app = builder.Build();
+
+app.UseStatusCodePages();
 
 app.UseMiddleware<GlobalExceptionHandlingMiddleware>();
 

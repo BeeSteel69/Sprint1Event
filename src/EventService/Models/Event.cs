@@ -38,14 +38,14 @@ public class Event
     /// <summary>
     /// Конструктор класса Event
     /// </summary>
-    /// <param name="tittle"></param>
+    /// <param name="title"></param>
     /// <param name="startAt"></param>
     /// <param name="endAt"></param>
     /// <param name="description"></param>
-    public Event(string tittle, DateTime startAt, DateTime endAt, string? description = "")
+    public Event(string title, DateTime startAt, DateTime endAt, string? description = "")
     {
         Id = Interlocked.Increment(ref _counter);
-        Title = tittle;
+        Title = title;
         Description = description;
         StartAt = startAt;
         EndAt = endAt;

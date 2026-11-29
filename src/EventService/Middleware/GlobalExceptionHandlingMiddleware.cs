@@ -5,7 +5,7 @@ using System.ComponentModel.DataAnnotations;
 namespace Sprint1;
 
 /// <summary>
-/// Middleware для глобальной обработки исключений 
+/// Middleware для глобальной обработки исключений
 /// </summary>
 public class GlobalExceptionHandlingMiddleware
 {
@@ -69,6 +69,7 @@ public class GlobalExceptionHandlingMiddleware
         };
 
         await httpContext.Response.WriteAsJsonAsync(error);
+        await httpContext.Response.WriteAsJsonAsync(error, options: null, contentType: "application/problem+json");
     }
 
     private static int MapStatusCode(Exception ex)
