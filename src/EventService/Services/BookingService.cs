@@ -6,14 +6,14 @@
 public class BookingService :IBookingService
 {
     private readonly List<Booking> _bookings = [];
+    private readonly IEventService _eventService;
     private readonly object _lock = new();
     /// <summary>
     /// Конструктор
     /// </summary>
-    /// <param name="booking"></param>
-    public BookingService(List<Booking> booking)
+    public BookingService(IEventService eventService)
     {
-        _bookings = booking;
+        _eventService = eventService;
     }
     /// <summary>
     /// Создать бронь по id события
@@ -22,6 +22,8 @@ public class BookingService :IBookingService
     /// <returns></returns>
     public Task<Booking> CreateBookingAsync(Guid eventId)
     {
+        _eventService.GetEventById(eventId);
+
         var booking = new Booking(eventId);
         lock (_lock)
         {

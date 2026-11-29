@@ -1,5 +1,4 @@
 ﻿using System.ComponentModel.DataAnnotations;
-using Xunit;
 
 namespace Sprint1;
 
@@ -101,8 +100,9 @@ public class EventServiceTests
     {
         // Arrange
         var service = new EventService();
+        var nonExistentId = Guid.NewGuid();
         // Act
-        Action act = () => service.GetEventById(-1);
+        Action act = () => service.GetEventById(nonExistentId);
         // Assert
         var ex = Assert.Throws<InvalidOperationException>(act);
         Assert.Equal("Невозможно получить несуществующее событие", ex.Message);
@@ -135,9 +135,10 @@ public class EventServiceTests
         // Arrange
         var service = new EventService();
         var dto = new EventDto { Title = "New Event", StartAt = DateTime.Now, EndAt = DateTime.Now.AddHours(1) };
+        var nonExistentId = Guid.NewGuid();
         var initialCount = service.GetAllEvents(null, null, null).Items.Count;
         // Act
-        Action act = () => service.UpdateEvent(-1, dto);
+        Action act = () => service.UpdateEvent(nonExistentId, dto);
         // Assert
         var ex = Assert.Throws<InvalidOperationException>(act);
         Assert.Equal("Невозможно обновить несуществующее событие", ex.Message);
@@ -204,9 +205,10 @@ public class EventServiceTests
         // Arrange
         var service = new EventService();
         var dto = new EventDto { Title = "DeleteTest", StartAt = DateTime.Now, EndAt = DateTime.Now.AddHours(2) };
+        var nonExistentId = Guid.NewGuid();
         service.CreateEvent(dto);
         // Act
-        Action act = () => service.DeleteEvent(-1);
+        Action act = () => service.DeleteEvent(nonExistentId);
         var allEvents = service.GetAllEvents(null, null, null);
         // Assert
         var ex = Assert.Throws<InvalidOperationException>(act);

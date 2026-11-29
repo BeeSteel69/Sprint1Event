@@ -33,8 +33,10 @@ builder.Services.AddControllers()
              return new BadRequestObjectResult(problemDetails);          
          };
      });
+
 builder.Services.AddSingleton<IEventService, EventService>();
 builder.Services.AddSingleton<IBookingService, BookingService>();
+
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>
 {
@@ -88,4 +90,3 @@ app.UseHttpsRedirection();
 app.MapControllers();
 
 app.Run();
-

@@ -1,29 +1,28 @@
 ﻿namespace Sprint1;
 
 /// <summary>
-/// Статус бронирования (структура)
-/// </summary>
-public enum BookingStatus
-{
-    /// <summary>
-    /// Бронь создана, ожидает обработки
-    /// </summary>
-    Pending = 0,
-    /// <summary>
-    /// Бронь подтверждена
-    /// </summary>
-    Confirmed = 1,
-    /// <summary>
-    /// Бронь отклонена
-    /// </summary>
-    Rejected = 2
-}
-
-/// <summary>
 /// Класс Booking (бронирование)
 /// </summary>
 public class Booking
 {
+    /// <summary>
+    /// Статус бронирования (структура)
+    /// </summary>
+    public enum BookingStatus
+    {
+        /// <summary>
+        /// Бронь создана, ожидает обработки
+        /// </summary>
+        Pending = 0,
+        /// <summary>
+        /// Бронь подтверждена
+        /// </summary>
+        Confirmed = 1,
+        /// <summary>
+        /// Бронь отклонена
+        /// </summary>
+        Rejected = 2
+    }
     /// <summary>
     /// Уникальный идентификатор брони
     /// </summary>
