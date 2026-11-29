@@ -2,7 +2,7 @@
 
 namespace Sprint1;
 /// <summary>
-/// Класс сервис Event
+/// Класс сервис Event (события)
 /// </summary>
 public class EventService : IEventService
 {
@@ -60,7 +60,7 @@ public class EventService : IEventService
     /// <param name="id"></param>
     /// <returns></returns>
     /// <exception cref="InvalidOperationException"></exception>
-    public Event GetEventById(int id)
+    public Event GetEventById(Guid id)
     {
         var eventItem = _events.Find(e => e.Id == id);
         return eventItem != null ? eventItem : throw new InvalidOperationException("Невозможно получить несуществующее событие");
@@ -109,7 +109,7 @@ public class EventService : IEventService
     /// <returns></returns>
     /// <exception cref="ValidationException"></exception>
     /// <exception cref="InvalidOperationException"></exception>
-    public Event UpdateEvent(int id, EventDto dto)
+    public Event UpdateEvent(Guid id, EventDto dto)
     {
         if (string.IsNullOrWhiteSpace(dto.Title))
         {
@@ -152,7 +152,7 @@ public class EventService : IEventService
     /// <param name="id"></param>
     /// <returns></returns>
     /// <exception cref="InvalidOperationException"></exception>
-    public bool DeleteEvent(int id)
+    public bool DeleteEvent(Guid id)
     {
         var eventItem = _events.Find(e => e.Id == id);
         if (eventItem == null)

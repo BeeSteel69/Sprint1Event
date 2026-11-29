@@ -16,7 +16,7 @@ public interface IEventService
     /// </summary>
     /// <param name="id"></param>
     /// <returns></returns>
-    Event GetEventById(int id);
+    Event GetEventById(Guid id);
 
     /// <summary>
     /// Создать событие через Dto
@@ -29,11 +29,11 @@ public interface IEventService
     /// </summary>
     /// <param name="id"></param>
     /// <param name="eventDto"></param>
-    Event UpdateEvent(int id, EventDto eventDto);
+    Event UpdateEvent(Guid id, EventDto eventDto);
 
     /// <summary>
     /// Удалить событие
-    /// </summary>
+    /// </summary>int
     /// <param name="id"></param>
-    bool DeleteEvent(int id);
+    bool DeleteEvent(Guid id);
 }

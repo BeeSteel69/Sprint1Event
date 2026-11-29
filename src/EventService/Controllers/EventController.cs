@@ -36,8 +36,8 @@ public class EventsController(IEventService _eventsService) : ControllerBase
     /// <param name="id"></param>
     /// <returns></returns>
     [Produces("application/json")]
-    [HttpGet("{id:int}")]
-    public ActionResult<Event> GetEvent(int id)
+    [HttpGet("{id:Guid}")]
+    public ActionResult<Event> GetEvent(Guid id)
     {
         return Ok(_eventsService.GetEventById(id));
     }
@@ -59,8 +59,8 @@ public class EventsController(IEventService _eventsService) : ControllerBase
     /// <param name="id"></param>
     /// <param name="eventDto"></param>
     /// <returns></returns>
-    [HttpPut("{id:int}")]
-    public IActionResult Update(int id, [FromBody] EventDto eventDto)
+    [HttpPut("{id:Guid}")]
+    public IActionResult Update(Guid id, [FromBody] EventDto eventDto)
     {
         return Ok(_eventsService.UpdateEvent(id, eventDto));
     }
@@ -70,8 +70,8 @@ public class EventsController(IEventService _eventsService) : ControllerBase
     /// </summary>
     /// <param name="id"></param>
     /// <returns></returns>
-    [HttpDelete("{id:int}")]
-    public IActionResult Delete(int id)
+    [HttpDelete("{id:Guid}")]
+    public IActionResult Delete(Guid id)
     {
         _eventsService.DeleteEvent(id);
         return NoContent();
