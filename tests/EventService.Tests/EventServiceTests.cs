@@ -8,15 +8,6 @@ namespace Sprint1;
 /// </summary>
 public class EventServiceTests
 {
-    private readonly Mock<IEventRepository> _mockRepo;
-    private readonly EventService _service;
-
-    public EventServiceTests()
-    {
-        // Создаем мок репозитория и передаем его в тестируемый сервис
-        _mockRepo = new Mock<IEventRepository>();
-        _service = new EventService(_mockRepo.Object);
-    }
     /// <summary>
     /// Тест успешного создания события
     /// </summary>
@@ -24,6 +15,8 @@ public class EventServiceTests
     public void CreateEvent_WhenValidInput_ReturnsEvent()
     {
         // Arrange
+        var eventRepository = new InMemoryEventRepository();
+        var _service = new EventService(eventRepository);
         var dto = new EventDto { Title = "Test", StartAt = DateTime.Now, EndAt = DateTime.Now.AddHours(3) };
         // Act
         var result = _service.CreateEvent(dto);
@@ -44,6 +37,8 @@ public class EventServiceTests
     public void CreateEvent_InvalidScenarios_ThrowsValidationExceptionWithExpectedMessage(string scenario, string expectedMessage)
     {
         // Arrange
+        var eventRepository = new InMemoryEventRepository();
+        var _service = new EventService(eventRepository);
         var validStart = new DateTime(2026, 11, 20, 10, 0, 0);
         var validEnd = new DateTime(2026, 11, 20, 12, 0, 0);
 
@@ -72,6 +67,8 @@ public class EventServiceTests
     public void GetAllEvents_ReturnsAllStoredEvents()
     {
         // Arrange
+        var eventRepository = new InMemoryEventRepository();
+        var _service = new EventService(eventRepository);
         var dto = new EventDto { Title = "Test", StartAt = DateTime.Now, EndAt = DateTime.Now.AddHours(10), Description = "TestDesc" };
         // Act
         _service.CreateEvent(dto);
@@ -88,6 +85,8 @@ public class EventServiceTests
     public void GetEventById_ExistingId_ReturnsEvent()
     {
         // Arrange
+        var eventRepository = new InMemoryEventRepository();
+        var _service = new EventService(eventRepository);
         var dto = new EventDto { Title = "Test1", StartAt = DateTime.Now, EndAt = DateTime.Now.AddHours(10), Description = "TestDesc" };
         var created = _service.CreateEvent(dto);
         // Act
@@ -105,6 +104,8 @@ public class EventServiceTests
     public void GetEventById_NonExistingId_ThrowsInvalidOperationExceptionWithExpectedMessage()
     {
         // Arrange
+        var eventRepository = new InMemoryEventRepository();
+        var _service = new EventService(eventRepository);
         var nonExistentId = Guid.NewGuid();
         // Act
         Action act = () => _service.GetEventById(nonExistentId);
@@ -120,6 +121,8 @@ public class EventServiceTests
     public void UpdateEvent_ExistingId_UpdatesData()
     {
         // Arrange
+        var eventRepository = new InMemoryEventRepository();
+        var _service = new EventService(eventRepository);
         var dto = new EventDto { Title = "Old", StartAt = DateTime.Now, EndAt = DateTime.Now.AddHours(1) };
         var created = _service.CreateEvent(dto);
         var updateDto = new EventDto { Title = "New", StartAt = created.StartAt, EndAt = created.EndAt };
@@ -137,6 +140,8 @@ public class EventServiceTests
     public void UpdateEvent_NonExistingId_ThrowsInvalidOperationExceptionWithExpectedMessage()
     {
         // Arrange
+        var eventRepository = new InMemoryEventRepository();
+        var _service = new EventService(eventRepository);
         var dto = new EventDto { Title = "New Event", StartAt = DateTime.Now, EndAt = DateTime.Now.AddHours(1) };
         var nonExistentId = Guid.NewGuid();
         var initialCount = _service.GetAllEvents(null, null, null).Items.Count;
@@ -160,6 +165,8 @@ public class EventServiceTests
     public void UpdateEvent_InvalidDates_ThrowsValidationOperationExceptionWithExpectedMessage(string scenario, string expectedMessage)
     {
         // Arrange
+        var eventRepository = new InMemoryEventRepository();
+        var _service = new EventService(eventRepository);
         var originalDto = new EventDto { Title = "Old", StartAt = DateTime.Now, EndAt = DateTime.Now.AddHours(1) };
         var created = _service.CreateEvent(originalDto);
         var validStart = new DateTime(2026, 11, 20, 10, 0, 0);
@@ -187,6 +194,8 @@ public class EventServiceTests
     public void DeleteEvent_ExistingId_RemovesEventAndReturnsFailure()
     {
         // Arrange
+        var eventRepository = new InMemoryEventRepository();
+        var _service = new EventService(eventRepository);
         var dto = new EventDto { Title = "DeleteTest", StartAt = DateTime.Now, EndAt = DateTime.Now.AddHours(2) };
         var created = _service.CreateEvent(dto);
         // Act
@@ -204,6 +213,8 @@ public class EventServiceTests
     public void DeleteEvent_NonExistingId_ThrowsInvalidOperationExceptionWithExpectedMessage()
     {
         // Arrange
+        var eventRepository = new InMemoryEventRepository();
+        var _service = new EventService(eventRepository);
         var dto = new EventDto { Title = "DeleteTest", StartAt = DateTime.Now, EndAt = DateTime.Now.AddHours(2) };
         var nonExistentId = Guid.NewGuid();
         _service.CreateEvent(dto);
@@ -223,6 +234,8 @@ public class EventServiceTests
     public void GetAllEvents_WithTitleFilter_ReturnsMatchingEvents()
     {
         //Arrange
+        var eventRepository = new InMemoryEventRepository();
+        var _service = new EventService(eventRepository);
         _service.CreateEvent(new EventDto { Title = "Event Small", StartAt = DateTime.Now, EndAt = DateTime.Now.AddHours(2) });
         _service.CreateEvent(new EventDto { Title = "Event Big", StartAt = DateTime.Now, EndAt = DateTime.Now.AddHours(2) });
         _service.CreateEvent(new EventDto { Title = "Event BiggieSmalls", StartAt = DateTime.Now, EndAt = DateTime.Now.AddHours(2) });
@@ -241,6 +254,8 @@ public class EventServiceTests
     public void GetFilteredEvents_ByDateRange_ReturnsCorrectEvents()
     {
         // Arrange
+        var eventRepository = new InMemoryEventRepository();
+        var _service = new EventService(eventRepository);
         var baseTime = DateTime.Now.Date;
         _service.CreateEvent(new EventDto { Title = "Before", StartAt = baseTime.AddDays(-2), EndAt = baseTime.AddDays(-1) });
         _service.CreateEvent(new EventDto { Title = "Inside", StartAt = baseTime.AddDays(-1), EndAt = baseTime.AddDays(1) });
@@ -262,6 +277,8 @@ public class EventServiceTests
     public void GetPagedEvents_ReturnsCorrectPage()
     {
         // Arrange
+        var eventRepository = new InMemoryEventRepository();
+        var _service = new EventService(eventRepository);
         for (int i = 0; i < 25; i++)
             _service.CreateEvent(new EventDto { Title = $"Event {i}", StartAt = DateTime.Now, EndAt = DateTime.Now.AddHours(1) });
         int page = 2, pageSize = 10;
@@ -282,6 +299,8 @@ public class EventServiceTests
     public void GetFilteredEvents_CombinedFilters_AppliesAllConditions()
     {
         // Arrange
+        var eventRepository = new InMemoryEventRepository();
+        var _service = new EventService(eventRepository);
         _service.CreateEvent(new EventDto { Title = "Match", StartAt = DateTime.Now, EndAt = DateTime.Now.AddHours(1) });
         _service.CreateEvent(new EventDto { Title = "NoTitle", StartAt = DateTime.Now, EndAt = DateTime.Now.AddHours(1) });
         _service.CreateEvent(new EventDto { Title = "Match", StartAt = DateTime.Now.AddDays(-5), EndAt = DateTime.Now.AddDays(-4) });
