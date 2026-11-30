@@ -9,12 +9,20 @@ public class EventService : IEventService
     /// <summary>
     /// Коллекция для работы с событиями
     /// </summary>
-    private readonly List<Event> _events = [];
+    private readonly IEventRepository _eventRepository;
 
     /// <summary>
-    /// Конструктор сервиса Event (по умолчанию)
+    /// Конструктор сервиса Event
     /// </summary>
-    public EventService() { }
+    public EventService(IEventRepository eventRepository)
+    {
+        _eventRepository = eventRepository;
+    }
+    /// <summary>
+    /// 
+    /// </summary>
+    /// <returns></returns>
+    public IEnumerable<Event> GetAll() => _eventRepository.GetAll();
 
     /// <summary>
     /// Метод получения всех событий
@@ -32,7 +40,7 @@ public class EventService : IEventService
             throw new ValidationException("Размер страницы (pageSize) должен быть >= 1");
         }
 
-        var query = _events.AsEnumerable();
+        var query = _eventRepository.GetAll();
 
         if (!string.IsNullOrEmpty(title))
         {
@@ -62,7 +70,7 @@ public class EventService : IEventService
     /// <exception cref="InvalidOperationException"></exception>
     public Event GetEventById(Guid id)
     {
-        var eventItem = _events.Find(e => e.Id == id);
+        var eventItem = _eventRepository.GetById(id);
         return eventItem != null ? eventItem : throw new InvalidOperationException("Невозможно получить несуществующее событие");
     }
 
@@ -96,7 +104,7 @@ public class EventService : IEventService
 
         var newEvent = new Event(dto.Title, dto.StartAt.Value, dto.EndAt.Value, description: dto.Description);
 
-        _events.Add(newEvent);
+        _eventRepository.Add(newEvent);
 
         return newEvent;
     }
@@ -131,19 +139,20 @@ public class EventService : IEventService
             throw new ValidationException("Дата окончания (EndAt) должна быть строго позже даты начала (StartAt)");
         }
 
-        var foundIndex = _events.FindIndex(e => e.Id == id);
-        if (foundIndex == -1)
+        var existingEvent = _eventRepository.GetById(id);
+        if (existingEvent == null)
         {
             throw new InvalidOperationException("Невозможно обновить несуществующее событие");
         }
 
-        var newEvent = _events[foundIndex];
-        newEvent.Title = dto.Title;
-        newEvent.Description = dto.Description;
-        newEvent.StartAt = dto.StartAt.Value;
-        newEvent.EndAt = dto.EndAt.Value;
+        existingEvent.Title = dto.Title;
+        existingEvent.Description = dto.Description;
+        existingEvent.StartAt = dto.StartAt.Value;
+        existingEvent.EndAt = dto.EndAt.Value;
 
-        return newEvent;
+        _eventRepository.Update(existingEvent);
+
+        return existingEvent;
     }
 
     /// <summary>
@@ -154,13 +163,13 @@ public class EventService : IEventService
     /// <exception cref="InvalidOperationException"></exception>
     public bool DeleteEvent(Guid id)
     {
-        var eventItem = _events.Find(e => e.Id == id);
-        if (eventItem == null)
+        var existingEvent = _eventRepository.GetById(id);
+        if (existingEvent == null)
         {
             throw new InvalidOperationException("Невозможно удалить несуществующее событие");
         }
 
-        _events.Remove(eventItem);
+        _eventRepository.Delete(id);
         return true;
     }
 }

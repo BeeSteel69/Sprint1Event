@@ -5,14 +5,15 @@
 /// </summary>
 public class BookingService :IBookingService
 {
-    private readonly List<Booking> _bookings = [];
+    private readonly IBookingRepository _bookingRepository;
     private readonly IEventService _eventService;
     private readonly object _lock = new();
     /// <summary>
     /// Конструктор
     /// </summary>
-    public BookingService(IEventService eventService)
+    public BookingService(IBookingRepository bookingRepository, IEventService eventService)
     {
+        _bookingRepository = bookingRepository;
         _eventService = eventService;
     }
     /// <summary>
@@ -27,7 +28,7 @@ public class BookingService :IBookingService
         var booking = new Booking(eventId);
         lock (_lock)
         {
-            _bookings.Add(booking);
+            _bookingRepository.Add(booking);
         }
         return Task.FromResult(booking);
     }
@@ -38,7 +39,7 @@ public class BookingService :IBookingService
     /// <returns></returns>
     public Task<Booking> GetBookingByIdAsync(Guid bookingId)
     {
-        var bookingItem = _bookings.Find(e => e.Id == bookingId);
+        var bookingItem = _bookingRepository.GetById(bookingId);
         return bookingItem != null ? Task.FromResult(bookingItem) : throw new InvalidOperationException("Невозможно получить несуществующую бронь");
     }
 }
