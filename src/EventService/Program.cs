@@ -30,7 +30,7 @@ builder.Services.AddControllers()
                  Instance = context.HttpContext.Request.Path
              };
 
-             return new BadRequestObjectResult(problemDetails);          
+             return new BadRequestObjectResult(problemDetails);
          };
      });
 

@@ -3,7 +3,7 @@
 /// <summary>
 /// Класс сервис Booking (бронирования)
 /// </summary>
-public class BookingService :IBookingService
+public class BookingService : IBookingService
 {
     private readonly IBookingRepository _bookingRepository;
     private readonly IEventService _eventService;
