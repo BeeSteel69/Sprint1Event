@@ -38,6 +38,19 @@ public class InMemoryBookingRepository : IBookingRepository
         return booking;
     }
     /// <summary>
+    /// Обновить бронь
+    /// </summary>
+    /// <param name="booking"></param>
+    /// <returns></returns>
+    public bool Update(Booking booking)
+    {
+        var index = _bookings.FindIndex(b => b.Id == booking.Id);
+        if (index == -1) return false;
+
+        _bookings[index] = booking;
+        return true;
+    }
+    /// <summary>
     /// Удалить бронь
     /// </summary>
     /// <param name="id"></param>

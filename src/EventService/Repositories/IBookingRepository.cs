@@ -29,6 +29,12 @@ public interface IBookingRepository
     /// <returns></returns>
     Booking Add(Booking booking);
     /// <summary>
+    /// Обновить событие
+    /// </summary>
+    /// <param name="booking"></param>
+    /// <returns></returns>
+    bool Update(Booking booking);
+    /// <summary>
     /// Удалить бронь
     /// </summary>
     /// <param name="id"></param>
