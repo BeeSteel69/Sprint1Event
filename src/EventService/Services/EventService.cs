@@ -172,4 +172,15 @@ public class EventService : IEventService
         _eventRepository.Delete(id);
         return true;
     }
+    /// <summary>
+    /// Проверка существования события
+    /// </summary>
+    /// <param name="id"></param>
+    /// <returns></returns>
+    public bool EventExists(Guid id)
+    {
+        if (_eventRepository.GetById(id) != null) { return true; }
+        
+        return true;
+    }
 }

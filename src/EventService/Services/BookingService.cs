@@ -23,7 +23,8 @@ public class BookingService : IBookingService
     /// <returns></returns>
     public Task<Booking> CreateBookingAsync(Guid eventId)
     {
-        _eventService.GetEventById(eventId);
+        if (!_eventService.EventExists(eventId))
+            throw new InvalidOperationException("Невозможно создать бронь по несуществующему событию");
 
         var booking = new Booking(eventId);
         lock (_lock)

@@ -1,8 +1,8 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.OpenApi.Models;
-using Sprint1;
 using System.Reflection;
+using Sprint1;
 
 var builder = WebApplication.CreateBuilder(args);
 

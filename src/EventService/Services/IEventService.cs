@@ -36,4 +36,10 @@ public interface IEventService
     /// </summary>int
     /// <param name="id"></param>
     bool DeleteEvent(Guid id);
+    /// <summary>
+    /// Проверка существования события
+    /// </summary>
+    /// <param name="id"></param>
+    /// <returns></returns>
+    bool EventExists(Guid id);
 }

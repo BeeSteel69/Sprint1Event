@@ -6,24 +6,6 @@
 public class Booking
 {
     /// <summary>
-    /// Статус бронирования (структура)
-    /// </summary>
-    public enum BookingStatus
-    {
-        /// <summary>
-        /// Бронь создана, ожидает обработки
-        /// </summary>
-        Pending = 0,
-        /// <summary>
-        /// Бронь подтверждена
-        /// </summary>
-        Confirmed = 1,
-        /// <summary>
-        /// Бронь отклонена
-        /// </summary>
-        Rejected = 2
-    }
-    /// <summary>
     /// Уникальный идентификатор брони
     /// </summary>
     public Guid Id { get; set; }
@@ -44,7 +26,7 @@ public class Booking
     /// </summary>
     public DateTime? ProcessedAt { get; set; }
     /// <summary>
-    /// Конструктор
+    /// Конструктор 1
     /// </summary>
     /// <param name="eventId"></param>
     public Booking(Guid eventId)
@@ -55,4 +37,36 @@ public class Booking
         CreatedAt = DateTime.UtcNow;
         ProcessedAt = null;
     }
+    /// <summary>
+    /// Конструктор 2
+    /// </summary>
+    /// <param name="bookingId"></param>
+    /// <param name="eventId"></param>
+    public Booking(Guid bookingId, Guid eventId)
+    {
+        Id = bookingId;
+        EventId = eventId;
+        Status = BookingStatus.Pending;
+        CreatedAt = DateTime.UtcNow;
+        ProcessedAt = null;
+    }
+}
+
+/// <summary>
+/// Статус бронирования (структура)
+/// </summary>
+public enum BookingStatus
+{
+    /// <summary>
+    /// Бронь создана, ожидает обработки
+    /// </summary>
+    Pending = 0,
+    /// <summary>
+    /// Бронь подтверждена
+    /// </summary>
+    Confirmed = 1,
+    /// <summary>
+    /// Бронь отклонена
+    /// </summary>
+    Rejected = 2
 }
