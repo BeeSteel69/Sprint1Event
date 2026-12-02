@@ -9,35 +9,35 @@ public interface IBookingRepository
     /// Получить все брони
     /// </summary>
     /// <returns></returns>
-    IEnumerable<Booking> GetAll();
+    Task<IEnumerable<Booking>> GetAllAsync();
     /// <summary>
     /// Получить бронь по id события
     /// </summary>
     /// <param name="eventId"></param>
     /// <returns></returns>
-    IEnumerable<Booking> GetByEventId(Guid eventId);
+    Task<IEnumerable<Booking>> GetByEventIdAsync(Guid eventId);
     /// <summary>
     /// Получить бронь по id
     /// </summary>
     /// <param name="id"></param>
     /// <returns></returns>
-    Booking? GetById(Guid id);
+    Task<Booking?> GetByIdAsync(Guid id);
     /// <summary>
     /// Добавить бронь
     /// </summary>
     /// <param name="booking"></param>
     /// <returns></returns>
-    Booking Add(Booking booking);
+    Task<Booking> AddAsync(Booking booking);
     /// <summary>
     /// Обновить событие
     /// </summary>
     /// <param name="booking"></param>
     /// <returns></returns>
-    bool Update(Booking booking);
+    Task<bool> UpdateAsync(Booking booking);
     /// <summary>
     /// Удалить бронь
     /// </summary>
     /// <param name="id"></param>
     /// <returns></returns>
-    bool Delete(Guid id);
+    Task<bool> DeleteAsync(Guid id);
 }

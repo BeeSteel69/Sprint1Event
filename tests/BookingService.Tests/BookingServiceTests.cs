@@ -19,8 +19,8 @@ public class BookingServiceTests
         var bookingId = Guid.NewGuid();
         var mockEventService = new Mock<IEventService>();
         var mockRepo = new Mock<IBookingRepository>();
-        mockEventService.Setup(es => es.EventExists(eventId))
-            .Returns(true); // Событие существует
+        mockEventService.Setup(es => es.EventExistsAsync(eventId))
+            .ReturnsAsync(true); // Событие существует
         var service = new BookingService(mockRepo.Object, mockEventService.Object);
 
         // Act
@@ -32,7 +32,7 @@ public class BookingServiceTests
         Assert.Equal(BookingStatus.Pending, result.Status);
         Assert.Null(result.ProcessedAt);
 
-        mockRepo.Verify(r => r.Add(It.IsAny<Booking>()), Times.Once);
+        mockRepo.Verify(r => r.AddAsync(It.IsAny<Booking>()), Times.Once);
     }
 
     /// <summary>
@@ -46,8 +46,8 @@ public class BookingServiceTests
         var eventId = Guid.NewGuid();
         var mockEventService = new Mock<IEventService>();
         var mockRepo = new Mock<IBookingRepository>();
-        mockEventService.Setup(es => es.EventExists(eventId))
-            .Returns(true); // Событие существует
+        mockEventService.Setup(es => es.EventExistsAsync(eventId))
+            .ReturnsAsync(true); // Событие существует
         var service = new BookingService(mockRepo.Object, mockEventService.Object);
         var bookingIds = new List<Guid>();
 
@@ -69,7 +69,7 @@ public class BookingServiceTests
             Assert.NotEqual(bookingId, Guid.Empty);
         }
 
-        mockRepo.Verify(r => r.Add(It.IsAny<Booking>()), Times.Exactly(bookingCount));
+        mockRepo.Verify(r => r.AddAsync(It.IsAny<Booking>()), Times.Exactly(bookingCount));
     }
 
     /// <summary>
@@ -88,7 +88,7 @@ public class BookingServiceTests
 
         var testBooking = new Booking(bookingId, eventId);
 
-        mockRepo.Setup(r => r.GetById(bookingId)).Returns(testBooking);
+        mockRepo.Setup(r => r.GetByIdAsync(bookingId)).ReturnsAsync(testBooking);
 
         // Act
         var result = await service.GetBookingByIdAsync(bookingId);
@@ -118,11 +118,11 @@ public class BookingServiceTests
 
         var initialBooking = new Booking (bookingId, eventId);
 
-        mockRepo.Setup(r => r.GetById(bookingId)).Returns(initialBooking);
+        mockRepo.Setup(r => r.GetByIdAsync(bookingId)).ReturnsAsync(initialBooking);
 
         // Act: меняем статус
         initialBooking.Status = BookingStatus.Confirmed;
-        mockRepo.Setup(r => r.Update(initialBooking));
+        mockRepo.Setup(r => r.UpdateAsync(initialBooking));
 
         var updatedBooking = await service.GetBookingByIdAsync(bookingId);
 
@@ -142,8 +142,8 @@ public class BookingServiceTests
         var mockRepo = new Mock<IBookingRepository>();
         var mockEventService = new Mock<IEventService>();
 
-        mockEventService.Setup(es => es.EventExists(nonexistentEventId))
-            .Returns(false); // Событие не найдено
+        mockEventService.Setup(es => es.EventExistsAsync(nonexistentEventId))
+            .ReturnsAsync(false); // Событие не найдено
 
         var service = new BookingService(mockRepo.Object, mockEventService.Object);
 
@@ -163,8 +163,8 @@ public class BookingServiceTests
         var mockRepo = new Mock<IBookingRepository>();
         var mockEventService = new Mock<IEventService>();
 
-        mockEventService.Setup(es => es.EventExists(deletedEventId))
-            .Returns(false); // Событие не существует или удалено
+        mockEventService.Setup(es => es.EventExistsAsync(deletedEventId))
+            .ReturnsAsync(false); // Событие не существует или удалено
 
         var service = new BookingService(mockRepo.Object, mockEventService.Object);
 
@@ -184,8 +184,8 @@ public class BookingServiceTests
         var mockRepo = new Mock<IBookingRepository>();
         var mockEventService = new Mock<IEventService>();
 
-        mockRepo.Setup(r => r.GetById(nonexistentBookingId))
-            .Returns((Booking?)null); // Имитируем отсутствие брони
+        mockRepo.Setup(r => r.GetByIdAsync(nonexistentBookingId))
+            .ReturnsAsync((Booking?)null); // Имитируем отсутствие брони
 
         var service = new BookingService(mockRepo.Object, mockEventService.Object);
 

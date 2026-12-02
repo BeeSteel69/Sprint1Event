@@ -19,16 +19,10 @@ public class EventService : IEventService
         _eventRepository = eventRepository;
     }
     /// <summary>
-    /// 
-    /// </summary>
-    /// <returns></returns>
-    public IEnumerable<Event> GetAll() => _eventRepository.GetAll();
-
-    /// <summary>
     /// Метод получения всех событий
     /// </summary>
     /// <returns></returns>
-    public PaginatedResult<Event> GetAllEvents(string? title, DateTime? from, DateTime? to, int page = 1, int pageSize = 10)
+    public async Task<PaginatedResult<Event>> GetAllEventsAsync(string? title, DateTime? from, DateTime? to, int page = 1, int pageSize = 10)
     {
         if (page < 1)
         {
@@ -40,7 +34,7 @@ public class EventService : IEventService
             throw new ValidationException("Размер страницы (pageSize) должен быть >= 1");
         }
 
-        var query = _eventRepository.GetAll();
+        var query = await _eventRepository.GetAllAsync();
 
         if (!string.IsNullOrEmpty(title))
         {
@@ -68,9 +62,9 @@ public class EventService : IEventService
     /// <param name="id"></param>
     /// <returns></returns>
     /// <exception cref="InvalidOperationException"></exception>
-    public Event GetEventById(Guid id)
+    public async Task<Event> GetEventByIdAsync(Guid id)
     {
-        var eventItem = _eventRepository.GetById(id);
+        var eventItem = await _eventRepository.GetByIdAsync(id);
         return eventItem != null ? eventItem : throw new InvalidOperationException("Невозможно получить несуществующее событие");
     }
 
@@ -80,7 +74,7 @@ public class EventService : IEventService
     /// <param name="dto"></param>
     /// <returns></returns>
     /// <exception cref="ValidationException"></exception>
-    public Event CreateEvent(EventDto dto)
+    public async Task<Event> CreateEventAsync(EventDto dto)
     {
         if (string.IsNullOrWhiteSpace(dto.Title))
         {
@@ -104,7 +98,7 @@ public class EventService : IEventService
 
         var newEvent = new Event(dto.Title, dto.StartAt.Value, dto.EndAt.Value, description: dto.Description);
 
-        _eventRepository.Add(newEvent);
+        await _eventRepository.AddAsync(newEvent);
 
         return newEvent;
     }
@@ -117,7 +111,7 @@ public class EventService : IEventService
     /// <returns></returns>
     /// <exception cref="ValidationException"></exception>
     /// <exception cref="InvalidOperationException"></exception>
-    public Event UpdateEvent(Guid id, EventDto dto)
+    public async Task<Event> UpdateEventAsync(Guid id, EventDto dto)
     {
         if (string.IsNullOrWhiteSpace(dto.Title))
         {
@@ -139,7 +133,7 @@ public class EventService : IEventService
             throw new ValidationException("Дата окончания (EndAt) должна быть строго позже даты начала (StartAt)");
         }
 
-        var existingEvent = _eventRepository.GetById(id);
+        var existingEvent = await _eventRepository.GetByIdAsync(id);
         if (existingEvent == null)
         {
             throw new InvalidOperationException("Невозможно обновить несуществующее событие");
@@ -150,7 +144,7 @@ public class EventService : IEventService
         existingEvent.StartAt = dto.StartAt.Value;
         existingEvent.EndAt = dto.EndAt.Value;
 
-        _eventRepository.Update(existingEvent);
+        await _eventRepository.UpdateAsync(existingEvent);
 
         return existingEvent;
     }
@@ -161,15 +155,15 @@ public class EventService : IEventService
     /// <param name="id"></param>
     /// <returns></returns>
     /// <exception cref="InvalidOperationException"></exception>
-    public bool DeleteEvent(Guid id)
+    public async Task<bool> DeleteEventAsync(Guid id)
     {
-        var existingEvent = _eventRepository.GetById(id);
+        var existingEvent = await _eventRepository.GetByIdAsync(id);
         if (existingEvent == null)
         {
             throw new InvalidOperationException("Невозможно удалить несуществующее событие");
         }
 
-        _eventRepository.Delete(id);
+        await _eventRepository.DeleteAsync(id);
         return true;
     }
     /// <summary>
@@ -177,10 +171,10 @@ public class EventService : IEventService
     /// </summary>
     /// <param name="id"></param>
     /// <returns></returns>
-    public bool EventExists(Guid id)
+    public async Task<bool> EventExistsAsync(Guid id)
     {
-        if (_eventRepository.GetById(id) != null) { return true; }
+        if (await _eventRepository.GetByIdAsync(id) != null) { return true; }
         
-        return true;
+        return false;
     }
 }

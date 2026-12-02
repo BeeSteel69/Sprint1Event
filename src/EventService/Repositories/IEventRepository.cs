@@ -9,28 +9,28 @@ public interface IEventRepository
     /// Получить все события
     /// </summary>
     /// <returns></returns>
-    IEnumerable<Event> GetAll();
+    Task<IEnumerable<Event>> GetAllAsync();
     /// <summary>
     /// Получить событие по id
     /// </summary>
     /// <param name="id"></param>
     /// <returns></returns>
-    Event? GetById(Guid id);
+    Task<Event?> GetByIdAsync(Guid id);
     /// <summary>
     /// Добавить событие
     /// </summary>
     /// <param name="ev"></param>
     /// <returns></returns>
-    Event Add(Event ev);
+    Task<Event> AddAsync(Event ev);
     /// <summary>
     /// Обновить событие
     /// </summary>
     /// <param name="ev"></param>
-    void Update(Event ev);
+    Task<bool> UpdateAsync(Event ev);
     /// <summary>
     /// Удаление события
     /// </summary>
     /// <param name="id"></param>
     /// <returns></returns>
-    bool Delete(Guid id);
+    Task<bool> DeleteAsync(Guid id);
 }

@@ -7,7 +7,6 @@ public class BookingService : IBookingService
 {
     private readonly IBookingRepository _bookingRepository;
     private readonly IEventService _eventService;
-    private readonly object _lock = new();
     /// <summary>
     /// Конструктор
     /// </summary>
@@ -21,26 +20,25 @@ public class BookingService : IBookingService
     /// </summary>
     /// <param name="eventId"></param>
     /// <returns></returns>
-    public Task<Booking> CreateBookingAsync(Guid eventId)
+    public async Task<Booking> CreateBookingAsync(Guid eventId)
     {
-        if (!_eventService.EventExists(eventId))
+        if (!await _eventService.EventExistsAsync(eventId))
             throw new InvalidOperationException("Невозможно создать бронь по несуществующему событию");
 
         var booking = new Booking(eventId);
-        lock (_lock)
-        {
-            _bookingRepository.Add(booking);
-        }
-        return Task.FromResult(booking);
+        
+        await _bookingRepository.AddAsync(booking);
+        
+        return booking;
     }
     /// <summary>
     /// Получить бронь по id
     /// </summary>
     /// <param name="bookingId"></param>
     /// <returns></returns>
-    public Task<Booking> GetBookingByIdAsync(Guid bookingId)
+    public async Task<Booking> GetBookingByIdAsync(Guid bookingId)
     {
-        var bookingItem = _bookingRepository.GetById(bookingId);
-        return bookingItem != null ? Task.FromResult(bookingItem) : throw new InvalidOperationException("Невозможно получить несуществующую бронь");
+        var bookingItem = await _bookingRepository.GetByIdAsync(bookingId);
+        return bookingItem != null ? bookingItem : throw new InvalidOperationException("Невозможно получить несуществующую бронь");
     }
 }

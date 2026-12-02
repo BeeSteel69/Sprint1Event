@@ -55,7 +55,7 @@ public class BookingProcessorService : BackgroundService
 
     private async Task ProcessPendingBookingsAsync(CancellationToken stoppingToken)
     {
-        var pendingBookings = _repository.GetAll()
+        var pendingBookings = (await _repository.GetAllAsync())
            .Where(b => b.Status == BookingStatus.Pending)
            .ToList();
 
@@ -71,7 +71,7 @@ public class BookingProcessorService : BackgroundService
             booking.Status = BookingStatus.Confirmed;
             booking.ProcessedAt = DateTime.UtcNow;
 
-            _repository.Update(booking);
+            await _repository.UpdateAsync(booking);
             _logger.LogInformation("Бронь {BookingId} обработана и подтверждена", booking.Id);
         }
     }
