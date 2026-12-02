@@ -9,31 +9,37 @@ public interface IEventService
     /// Получить все события
     /// </summary>
     /// <returns></returns>
-    PaginatedResult<Event> GetAllEvents(string? title, DateTime? from, DateTime? to, int page, int pageSize);
+    Task<PaginatedResult<Event>> GetAllEventsAsync(string? title, DateTime? from, DateTime? to, int page, int pageSize);
 
     /// <summary>
     /// Получить событие по ID
     /// </summary>
     /// <param name="id"></param>
     /// <returns></returns>
-    Event GetEventById(int id);
+    Task<Event> GetEventByIdAsync(Guid id);
 
     /// <summary>
     /// Создать событие через Dto
     /// </summary>
     /// <param name="eventDto"></param>
-    Event CreateEvent(EventDto eventDto);
+    Task<Event> CreateEventAsync(EventDto eventDto);
 
     /// <summary>
     /// Обновить событие через Dto
     /// </summary>
     /// <param name="id"></param>
     /// <param name="eventDto"></param>
-    Event UpdateEvent(int id, EventDto eventDto);
+    Task<Event> UpdateEventAsync(Guid id, EventDto eventDto);
 
     /// <summary>
     /// Удалить событие
+    /// </summary>int
+    /// <param name="id"></param>
+    Task<bool> DeleteEventAsync(Guid id);
+    /// <summary>
+    /// Проверка существования события
     /// </summary>
     /// <param name="id"></param>
-    bool DeleteEvent(int id);
+    /// <returns></returns>
+    Task<bool> EventExistsAsync(Guid id);
 }

@@ -6,14 +6,9 @@
 public class Event
 {
     /// <summary>
-    /// Счётчик для генерации ID события
-    /// </summary>
-    private static int _counter = 0;
-
-    /// <summary>
     /// ID события
     /// </summary>
-    public int Id { get; }
+    public Guid Id { get; }
 
     /// <summary>
     /// Название события
@@ -44,7 +39,7 @@ public class Event
     /// <param name="description"></param>
     public Event(string title, DateTime startAt, DateTime endAt, string? description = "")
     {
-        Id = Interlocked.Increment(ref _counter);
+        Id = Guid.NewGuid();
         Title = title;
         Description = description;
         StartAt = startAt;

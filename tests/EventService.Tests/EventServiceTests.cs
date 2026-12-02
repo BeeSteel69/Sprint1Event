@@ -1,5 +1,5 @@
-﻿using System.ComponentModel.DataAnnotations;
-using Xunit;
+﻿using Microsoft.AspNetCore.Http.HttpResults;
+using System.ComponentModel.DataAnnotations;
 
 namespace Sprint1;
 
@@ -12,13 +12,14 @@ public class EventServiceTests
     /// Тест успешного создания события
     /// </summary>
     [Fact]
-    public void CreateEvent_WhenValidInput_ReturnsEvent()
+    public async Task CreateEvent_WhenValidInput_ReturnsEvent()
     {
         // Arrange
-        var service = new EventService();
+        var eventRepository = new InMemoryEventRepository();
+        var service = new EventService(eventRepository);
         var dto = new EventDto { Title = "Test", StartAt = DateTime.Now, EndAt = DateTime.Now.AddHours(3) };
         // Act
-        var result = service.CreateEvent(dto);
+        var result = await service.CreateEventAsync(dto);
         // Assert
         Assert.NotNull(result);
         Assert.Equal("Test", result.Title);
@@ -33,10 +34,11 @@ public class EventServiceTests
     [InlineData("DefaultStart", "Необходимо указать время начала события")]
     [InlineData("NullEnd", "Необходимо указать время окончания события")]
     [InlineData("EndBeforeStart", "Дата окончания (EndAt) должна быть строго позже даты начала (StartAt)")]
-    public void CreateEvent_InvalidScenarios_ThrowsValidationExceptionWithExpectedMessage(string scenario, string expectedMessage)
+    public async Task CreateEvent_InvalidScenarios_ThrowsValidationExceptionWithExpectedMessage(string scenario, string expectedMessage)
     {
         // Arrange
-        var service = new EventService();
+        var eventRepository = new InMemoryEventRepository();
+        var service = new EventService(eventRepository);
         var validStart = new DateTime(2026, 11, 20, 10, 0, 0);
         var validEnd = new DateTime(2026, 11, 20, 12, 0, 0);
 
@@ -50,26 +52,25 @@ public class EventServiceTests
             _ => throw new ArgumentOutOfRangeException(nameof(scenario))
         };
 
-        // Act
-        Action act = () => service.CreateEvent(dto);
-
-        // Assert
-        var ex = Assert.Throws<ValidationException>(act);
-        Assert.Equal(expectedMessage, ex.Message);
+        // Act & Assert
+        var ex = await Assert.ThrowsAsync<ValidationException>(() =>
+            service.CreateEventAsync(dto));
+        Assert.Equal(expectedMessage, ex.Message);        
     }
 
     /// <summary>
     /// Тест получения всех событий
     /// </summary>
     [Fact]
-    public void GetAllEvents_ReturnsAllStoredEvents()
+    public async Task GetAllEvents_ReturnsAllStoredEvents()
     {
         // Arrange
-        var service = new EventService();
+        var eventRepository = new InMemoryEventRepository();
+        var service = new EventService(eventRepository);
         var dto = new EventDto { Title = "Test", StartAt = DateTime.Now, EndAt = DateTime.Now.AddHours(10), Description = "TestDesc" };
         // Act
-        service.CreateEvent(dto);
-        var events = service.GetAllEvents(null, null, null);
+        await service.CreateEventAsync(dto);
+        var events =  await service.GetAllEventsAsync(null, null, null);
         // Assert
         Assert.Single(events.Items);
         Assert.Equal("Test", events.Items[0].Title);
@@ -79,14 +80,15 @@ public class EventServiceTests
     /// Тест получения события по ID
     /// </summary>
     [Fact]
-    public void GetEventById_ExistingId_ReturnsEvent()
+    public async Task GetEventById_ExistingId_ReturnsEvent()
     {
         // Arrange
-        var service = new EventService();
+        var eventRepository = new InMemoryEventRepository();
+        var service = new EventService(eventRepository);
         var dto = new EventDto { Title = "Test1", StartAt = DateTime.Now, EndAt = DateTime.Now.AddHours(10), Description = "TestDesc" };
-        var created = service.CreateEvent(dto);
+        var created = await service.CreateEventAsync(dto);
         // Act
-        var result = service.GetEventById(created.Id);
+        var result = await service.GetEventByIdAsync(created.Id);
         // Assert
         Assert.NotNull(result);
         Assert.Equal(created.Id, result.Id);
@@ -97,14 +99,15 @@ public class EventServiceTests
     /// Тест получения несуществующего события по ID
     /// </summary>
     [Fact]
-    public void GetEventById_NonExistingId_ThrowsInvalidOperationExceptionWithExpectedMessage()
+    public async Task GetEventById_NonExistingId_ThrowsInvalidOperationExceptionWithExpectedMessage()
     {
         // Arrange
-        var service = new EventService();
-        // Act
-        Action act = () => service.GetEventById(-1);
-        // Assert
-        var ex = Assert.Throws<InvalidOperationException>(act);
+        var eventRepository = new InMemoryEventRepository();
+        var service = new EventService(eventRepository);
+        var nonExistentId = Guid.NewGuid();
+        // Act & Assert
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            service.GetEventByIdAsync(nonExistentId));
         Assert.Equal("Невозможно получить несуществующее событие", ex.Message);
     }
 
@@ -112,36 +115,38 @@ public class EventServiceTests
     /// Тест обновления существующего события
     /// </summary>
     [Fact]
-    public void UpdateEvent_ExistingId_UpdatesData()
+    public async Task UpdateEvent_ExistingId_UpdatesData()
     {
         // Arrange
-        var service = new EventService();
+        var eventRepository = new InMemoryEventRepository();
+        var service = new EventService(eventRepository);
         var dto = new EventDto { Title = "Old", StartAt = DateTime.Now, EndAt = DateTime.Now.AddHours(1) };
-        var created = service.CreateEvent(dto);
+        var created = await service.CreateEventAsync(dto);
         var updateDto = new EventDto { Title = "New", StartAt = created.StartAt, EndAt = created.EndAt };
         // Act
-        var result = service.UpdateEvent(created.Id, updateDto);
+        var result = await service.UpdateEventAsync(created.Id, updateDto);
         // Assert
         Assert.NotNull(result);
-        Assert.Equal("New", service.GetEventById(created.Id).Title);
+        Assert.Equal("New", (await service.GetEventByIdAsync(created.Id)).Title);
     }
 
     /// <summary>
     /// Тест обновления несуществующего события
     /// </summary>
     [Fact]
-    public void UpdateEvent_NonExistingId_ThrowsInvalidOperationExceptionWithExpectedMessage()
+    public async Task UpdateEvent_NonExistingId_ThrowsInvalidOperationExceptionWithExpectedMessage()
     {
         // Arrange
-        var service = new EventService();
+        var eventRepository = new InMemoryEventRepository();
+        var service = new EventService(eventRepository);
         var dto = new EventDto { Title = "New Event", StartAt = DateTime.Now, EndAt = DateTime.Now.AddHours(1) };
-        var initialCount = service.GetAllEvents(null, null, null).Items.Count;
-        // Act
-        Action act = () => service.UpdateEvent(-1, dto);
-        // Assert
-        var ex = Assert.Throws<InvalidOperationException>(act);
+        var nonExistentId = Guid.NewGuid();
+        var initialCount = (await service.GetAllEventsAsync(null, null, null)).Items.Count;
+        // Act & Assert
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            service.UpdateEventAsync(nonExistentId, dto));
         Assert.Equal("Невозможно обновить несуществующее событие", ex.Message);
-        Assert.Equal(initialCount, service.GetAllEvents(null, null, null).Items.Count);
+        Assert.Equal(initialCount, (await service.GetAllEventsAsync(null, null, null)).Items.Count);
     }
 
     /// <summary>
@@ -153,12 +158,13 @@ public class EventServiceTests
     [InlineData("DefaultStart", "Необходимо указать время начала события")]
     [InlineData("NullEnd", "Необходимо указать время окончания события")]
     [InlineData("EndBeforeStart", "Дата окончания (EndAt) должна быть строго позже даты начала (StartAt)")]
-    public void UpdateEvent_InvalidDates_ThrowsValidationOperationExceptionWithExpectedMessage(string scenario, string expectedMessage)
+    public async Task UpdateEvent_InvalidDates_ThrowsValidationOperationExceptionWithExpectedMessage(string scenario, string expectedMessage)
     {
         // Arrange
-        var service = new EventService();
+        var eventRepository = new InMemoryEventRepository();
+        var service = new EventService(eventRepository);
         var originalDto = new EventDto { Title = "Old", StartAt = DateTime.Now, EndAt = DateTime.Now.AddHours(1) };
-        var created = service.CreateEvent(originalDto);
+        var created = await service.CreateEventAsync(originalDto);
         var validStart = new DateTime(2026, 11, 20, 10, 0, 0);
         var validEnd = new DateTime(2026, 11, 20, 12, 0, 0);
         var invalidDto = scenario switch
@@ -169,11 +175,10 @@ public class EventServiceTests
             "NullEnd" => new EventDto { Title = "Тест", StartAt = validStart, EndAt = null },
             "EndBeforeStart" => new EventDto { Title = "Тест", StartAt = validEnd, EndAt = validStart },
             _ => throw new ArgumentOutOfRangeException(nameof(scenario))
-        };
-        // Act
-        Action act = () => service.UpdateEvent(created.Id, invalidDto);
-        // Assert
-        var ex = Assert.Throws<ValidationException>(act);
+        };        
+        // Act & Assert
+        var ex = await Assert.ThrowsAsync<ValidationException>(() =>
+            service.UpdateEventAsync(created.Id, invalidDto));
         Assert.Equal(expectedMessage, ex.Message);
     }
 
@@ -181,15 +186,16 @@ public class EventServiceTests
     /// Тест удаления существующего события
     /// </summary>
     [Fact]
-    public void DeleteEvent_ExistingId_RemovesEventAndReturnsFailure()
+    public async Task DeleteEvent_ExistingId_RemovesEventAndReturnsFailure()
     {
         // Arrange
-        var service = new EventService();
+        var eventRepository = new InMemoryEventRepository();
+        var service = new EventService(eventRepository);
         var dto = new EventDto { Title = "DeleteTest", StartAt = DateTime.Now, EndAt = DateTime.Now.AddHours(2) };
-        var created = service.CreateEvent(dto);
+        var created = await service.CreateEventAsync(dto);
         // Act
-        var result = service.DeleteEvent(created.Id);
-        var allEvents = service.GetAllEvents(null, null, null);
+        var result = await service.DeleteEventAsync(created.Id);
+        var allEvents = await service.GetAllEventsAsync(null, null, null);
         // Assert
         Assert.True(result);
         Assert.Empty(allEvents.Items);
@@ -199,34 +205,36 @@ public class EventServiceTests
     /// Тест удаления несуществующего события
     /// </summary>
     [Fact]
-    public void DeleteEvent_NonExistingId_ThrowsInvalidOperationExceptionWithExpectedMessage()
+    public async Task DeleteEvent_NonExistingId_ThrowsInvalidOperationExceptionWithExpectedMessage()
     {
         // Arrange
-        var service = new EventService();
+        var eventRepository = new InMemoryEventRepository();
+        var service = new EventService(eventRepository);
         var dto = new EventDto { Title = "DeleteTest", StartAt = DateTime.Now, EndAt = DateTime.Now.AddHours(2) };
-        service.CreateEvent(dto);
-        // Act
-        Action act = () => service.DeleteEvent(-1);
-        var allEvents = service.GetAllEvents(null, null, null);
-        // Assert
-        var ex = Assert.Throws<InvalidOperationException>(act);
+        var nonExistentId = Guid.NewGuid();
+        await service.CreateEventAsync(dto);
+        // Act & Assert
+        var allEvents = await service.GetAllEventsAsync(null, null, null);
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            service.DeleteEventAsync(nonExistentId));
         Assert.Equal("Невозможно удалить несуществующее событие", ex.Message);
-        Assert.Single(allEvents.Items);
+        Assert.Single(allEvents.Items);        
     }
 
     /// <summary>
     /// Тест фильтрации по названию
     /// </summary>
     [Fact]
-    public void GetAllEvents_WithTitleFilter_ReturnsMatchingEvents()
+    public async Task GetAllEvents_WithTitleFilter_ReturnsMatchingEvents()
     {
         //Arrange
-        var service = new EventService();
-        service.CreateEvent(new EventDto { Title = "Event Small", StartAt = DateTime.Now, EndAt = DateTime.Now.AddHours(2) });
-        service.CreateEvent(new EventDto { Title = "Event Big", StartAt = DateTime.Now, EndAt = DateTime.Now.AddHours(2) });
-        service.CreateEvent(new EventDto { Title = "Event BiggieSmalls", StartAt = DateTime.Now, EndAt = DateTime.Now.AddHours(2) });
+        var eventRepository = new InMemoryEventRepository();
+        var service = new EventService(eventRepository);
+        await service.CreateEventAsync(new EventDto { Title = "Event Small", StartAt = DateTime.Now, EndAt = DateTime.Now.AddHours(2) });
+        await service.CreateEventAsync(new EventDto { Title = "Event Big", StartAt = DateTime.Now, EndAt = DateTime.Now.AddHours(2) });
+        await service.CreateEventAsync(new EventDto { Title = "Event BiggieSmalls", StartAt = DateTime.Now, EndAt = DateTime.Now.AddHours(2) });
         // Act
-        var result = service.GetAllEvents("small", null, null);
+        var result = await service.GetAllEventsAsync("small", null, null);
         // Assert
         Assert.Equal(2, result.Items.Count);
         Assert.Contains(result.Items, e => e.Title.Equals("Event Small", StringComparison.OrdinalIgnoreCase));
@@ -237,18 +245,20 @@ public class EventServiceTests
     /// Тест фильтрации по датам 
     /// </summary>
     [Fact]
-    public void GetFilteredEvents_ByDateRange_ReturnsCorrectEvents()
+    public async Task GetFilteredEvents_ByDateRange_ReturnsCorrectEvents()
     {
         // Arrange
-        var service = new EventService(); var baseTime = DateTime.Now.Date;
-        service.CreateEvent(new EventDto { Title = "Before", StartAt = baseTime.AddDays(-2), EndAt = baseTime.AddDays(-1) });
-        service.CreateEvent(new EventDto { Title = "Inside", StartAt = baseTime.AddDays(-1), EndAt = baseTime.AddDays(1) });
-        service.CreateEvent(new EventDto { Title = "After", StartAt = baseTime.AddDays(2), EndAt = baseTime.AddDays(3) });
+        var eventRepository = new InMemoryEventRepository();
+        var service = new EventService(eventRepository);
+        var baseTime = DateTime.Now.Date;
+        await service.CreateEventAsync(new EventDto { Title = "Before", StartAt = baseTime.AddDays(-2), EndAt = baseTime.AddDays(-1) });
+        await service.CreateEventAsync(new EventDto { Title = "Inside", StartAt = baseTime.AddDays(-1), EndAt = baseTime.AddDays(1) });
+        await service.CreateEventAsync(new EventDto { Title = "After", StartAt = baseTime.AddDays(2), EndAt = baseTime.AddDays(3) });
         var startDate = baseTime.AddDays(-1);
         var endDate = baseTime.AddDays(1);
         // Act 
         // Предполагаем, что у сервиса есть метод с параметрами startDate/endDate
-        var result = service.GetAllEvents(null, startDate, endDate);
+        var result = await service.GetAllEventsAsync(null, startDate, endDate);
         // Assert
         Assert.Single(result.Items);
         Assert.Equal("Inside", result.Items[0].Title);
@@ -258,15 +268,16 @@ public class EventServiceTests
     /// Тест пагинации событий
     /// </summary>
     [Fact]
-    public void GetPagedEvents_ReturnsCorrectPage()
+    public async Task GetPagedEvents_ReturnsCorrectPage()
     {
         // Arrange
-        var service = new EventService();
+        var eventRepository = new InMemoryEventRepository();
+        var service = new EventService(eventRepository);
         for (int i = 0; i < 25; i++)
-            service.CreateEvent(new EventDto { Title = $"Event {i}", StartAt = DateTime.Now, EndAt = DateTime.Now.AddHours(1) });
+            await service.CreateEventAsync(new EventDto { Title = $"Event {i}", StartAt = DateTime.Now, EndAt = DateTime.Now.AddHours(1) });
         int page = 2, pageSize = 10;
         // Act
-        var result = service.GetAllEvents(null, null, null, page, pageSize);
+        var result = await service.GetAllEventsAsync(null, null, null, page, pageSize);
         // Assert
         Assert.Equal(10, result.Items.Count);
         Assert.Equal(25, result.TotalCount);
@@ -279,20 +290,20 @@ public class EventServiceTests
     /// Тест комбинированной фильтрация
     /// </summary>
     [Fact]
-    public void GetFilteredEvents_CombinedFilters_AppliesAllConditions()
+    public async Task GetFilteredEvents_CombinedFilters_AppliesAllConditions()
     {
         // Arrange
-        var service = new EventService();
-        service.CreateEvent(new EventDto { Title = "Match", StartAt = DateTime.Now, EndAt = DateTime.Now.AddHours(1) });
-        service.CreateEvent(new EventDto { Title = "NoTitle", StartAt = DateTime.Now, EndAt = DateTime.Now.AddHours(1) });
-        service.CreateEvent(new EventDto { Title = "Match", StartAt = DateTime.Now.AddDays(-5), EndAt = DateTime.Now.AddDays(-4) });
+        var eventRepository = new InMemoryEventRepository();
+        var service = new EventService(eventRepository);
+        await service.CreateEventAsync(new EventDto { Title = "Match", StartAt = DateTime.Now, EndAt = DateTime.Now.AddHours(1) });
+        await service.CreateEventAsync(new EventDto { Title = "NoTitle", StartAt = DateTime.Now, EndAt = DateTime.Now.AddHours(1) });
+        await service.CreateEventAsync(new EventDto { Title = "Match", StartAt = DateTime.Now.AddDays(-5), EndAt = DateTime.Now.AddDays(-4) });
 
         // Act
-        var result = service.GetAllEvents("match", DateTime.Now.Date, DateTime.Now.AddHours(1), 1, 10);
+        var result = await service.GetAllEventsAsync("match", DateTime.Now.Date, DateTime.Now.AddHours(1), 1, 10);
         // Assert
         Assert.Equal(1, result.TotalCount);
         Assert.Single(result.Items);
         Assert.Equal("Match", result.Items[0].Title);
     }
-
 }

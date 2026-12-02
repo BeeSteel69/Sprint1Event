@@ -1,9 +1,8 @@
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.OpenApi.Models;
-using Sprint1;
 using System.Reflection;
+using Sprint1;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -31,10 +30,17 @@ builder.Services.AddControllers()
                  Instance = context.HttpContext.Request.Path
              };
 
-             return new BadRequestObjectResult(problemDetails);          
+             return new BadRequestObjectResult(problemDetails);
          };
      });
-builder.Services.AddSingleton<IEventService, EventService>();
+
+builder.Services.AddSingleton<IEventRepository, InMemoryEventRepository>();
+builder.Services.AddSingleton<IBookingRepository, InMemoryBookingRepository>();
+builder.Services.AddScoped<IEventService, EventService>();
+builder.Services.AddScoped<IBookingService, BookingService>();
+
+builder.Services.AddHostedService<BookingProcessorService>();
+
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>
 {
@@ -88,4 +94,3 @@ app.UseHttpsRedirection();
 app.MapControllers();
 
 app.Run();
-

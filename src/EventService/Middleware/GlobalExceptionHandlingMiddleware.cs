@@ -58,7 +58,6 @@ public class GlobalExceptionHandlingMiddleware
         var statusCode = MapStatusCode(ex);
 
         httpContext.Response.StatusCode = statusCode;
-        httpContext.Response.ContentType = "application/problem+json";
 
         var error = new ProblemDetails
         {
@@ -68,7 +67,6 @@ public class GlobalExceptionHandlingMiddleware
             Instance = httpContext.Request.Path
         };
 
-        await httpContext.Response.WriteAsJsonAsync(error);
         await httpContext.Response.WriteAsJsonAsync(error, options: null, contentType: "application/problem+json");
     }
 
