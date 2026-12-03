@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Mvc;
+п»їusing Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.OpenApi.Models;
 using System.Reflection;
@@ -18,14 +18,14 @@ builder.Services.AddControllers()
                  .SelectMany(v => v.Errors)
                  .Select(e => e.ErrorMessage));
 
-             logger.LogWarning("Ошибка валидации для пути {Path}: {Errors}",
+             logger.LogWarning("РћС€РёР±РєР° РІР°Р»РёРґР°С†РёРё РґР»СЏ РїСѓС‚Рё {Path}: {Errors}",
                  context.HttpContext.Request.Path, errors);
 
-             // Возвращаем стандартный ProblemDetails
+             // Р’РѕР·РІСЂР°С‰Р°РµРј СЃС‚Р°РЅРґР°СЂС‚РЅС‹Р№ ProblemDetails
              var problemDetails = new ValidationProblemDetails(context.ModelState)
              {
                  Status = StatusCodes.Status400BadRequest,
-                 Title = "Произошла одна или несколько ошибок валидации.",
+                 Title = "РџСЂРѕРёР·РѕС€Р»Р° РѕРґРЅР° РёР»Рё РЅРµСЃРєРѕР»СЊРєРѕ РѕС€РёР±РѕРє РІР°Р»РёРґР°С†РёРё.",
                  Detail = errors,
                  Instance = context.HttpContext.Request.Path
              };
@@ -63,10 +63,10 @@ builder.Services.AddProblemDetails(options =>
         context.ProblemDetails.Title ??= ReasonPhrases.GetReasonPhrase(statusCode);
         context.ProblemDetails.Instance ??= context.HttpContext.Request.Path;
 
-        // Если ответ пришёл без исключения (например, 404 от роутинга), заполняем Detail
+        // Р•СЃР»Рё РѕС‚РІРµС‚ РїСЂРёС€С‘Р» Р±РµР· РёСЃРєР»СЋС‡РµРЅРёСЏ (РЅР°РїСЂРёРјРµСЂ, 404 РѕС‚ СЂРѕСѓС‚РёРЅРіР°), Р·Р°РїРѕР»РЅСЏРµРј Detail
         if (context.Exception is null && context.ProblemDetails.Detail is null && statusCode == 404)
         {
-            context.ProblemDetails.Detail = "Маршрут или ресурс не найден.";
+            context.ProblemDetails.Detail = "РњР°СЂС€СЂСѓС‚ РёР»Рё СЂРµСЃСѓСЂСЃ РЅРµ РЅР°Р№РґРµРЅ.";
         }
     };
 });
