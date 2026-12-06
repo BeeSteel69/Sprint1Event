@@ -20,7 +20,7 @@ public class BookingProcessorService(
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         var pollingInterval = TimeSpan.FromSeconds(_options.PollingIntervalSeconds);
-        
+
         logger.LogInformation("Фоновый сервис обработки бронирований запущен.");
 
         while (!stoppingToken.IsCancellationRequested)

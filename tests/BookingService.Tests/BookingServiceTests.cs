@@ -154,7 +154,7 @@ public class BookingServiceTests
 
         await cts.CancelAsync();
         await processor.StopAsync(CancellationToken.None);
-      
+
         var result = await bookingService.GetBookingByIdAsync(booking.Id);
 
         // Assert

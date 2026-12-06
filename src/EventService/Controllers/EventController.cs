@@ -88,7 +88,7 @@ public class EventsController(IEventService _eventsService, IBookingService _boo
     public async Task<IActionResult> CreateBooking([FromRoute] Guid id)
     {
         var booking = await _bookingService.CreateBookingAsync(id);
-        
+
         var location = Url.Action(
         action: nameof(BookingsController.GetBooking),
         controller: "Bookings",

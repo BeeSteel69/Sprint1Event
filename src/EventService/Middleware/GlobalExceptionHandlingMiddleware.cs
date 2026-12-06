@@ -26,7 +26,7 @@ public class GlobalExceptionHandlingMiddleware
         ILogger<GlobalExceptionHandlingMiddleware> logger)
     {
         _next = next;
-        _problemDetailsService= problemDetailsService;
+        _problemDetailsService = problemDetailsService;
         _logger = logger;
     }
 
