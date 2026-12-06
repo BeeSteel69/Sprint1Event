@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.WebUtilities;
 using System.ComponentModel.DataAnnotations;
 
@@ -10,18 +11,22 @@ namespace Sprint1;
 public class GlobalExceptionHandlingMiddleware
 {
     private readonly RequestDelegate _next;
+    private readonly IProblemDetailsService _problemDetailsService;
     private readonly ILogger<GlobalExceptionHandlingMiddleware> _logger;
 
     /// <summary>
     /// Конструктор
     /// </summary>
     /// <param name="next"></param>
+    /// <param name="problemDetailsService"></param>
     /// <param name="logger"></param>
     public GlobalExceptionHandlingMiddleware(
         RequestDelegate next,
+        IProblemDetailsService problemDetailsService,
         ILogger<GlobalExceptionHandlingMiddleware> logger)
     {
         _next = next;
+        _problemDetailsService= problemDetailsService;
         _logger = logger;
     }
 
@@ -67,7 +72,12 @@ public class GlobalExceptionHandlingMiddleware
             Instance = httpContext.Request.Path
         };
 
-        await httpContext.Response.WriteAsJsonAsync(error, options: null, contentType: "application/problem+json");
+        await _problemDetailsService.WriteAsync(new ProblemDetailsContext
+        {
+            HttpContext = httpContext,
+            ProblemDetails = error,
+            Exception = ex
+        });
     }
 
     private static int MapStatusCode(Exception ex)

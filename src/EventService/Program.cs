@@ -1,8 +1,9 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.OpenApi.Models;
-using System.Reflection;
 using Sprint1;
+using System.Diagnostics;
+using System.Reflection;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -73,6 +74,11 @@ builder.Services.AddProblemDetails(options =>
         context.ProblemDetails.Status ??= statusCode;
         context.ProblemDetails.Title ??= ReasonPhrases.GetReasonPhrase(statusCode);
         context.ProblemDetails.Instance ??= context.HttpContext.Request.Path;
+
+        // Гарантируем наличие traceId во всех ответах (и из middleware, и из роутинга)
+        context.ProblemDetails.Extensions.TryAdd(
+           "traceId",
+           Activity.Current?.Id ?? context.HttpContext.TraceIdentifier);
 
         // Если ответ пришёл без исключения (например, 404 от роутинга), заполняем Detail
         if (context.Exception is null && context.ProblemDetails.Detail is null && statusCode == 404)
