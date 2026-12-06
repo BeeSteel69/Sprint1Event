@@ -60,6 +60,13 @@ public class GlobalExceptionHandlingMiddleware
             return;
         }
 
+        var detail = ex switch
+        {
+            ValidationException or InvalidOperationException or KeyNotFoundException => ex.Message,
+            _ => "Произошла внутренняя ошибка сервера. Обратитесь в поддержку, указав traceId."
+        };
+
+
         var statusCode = MapStatusCode(ex);
 
         httpContext.Response.StatusCode = statusCode;
@@ -68,7 +75,7 @@ public class GlobalExceptionHandlingMiddleware
         {
             Status = statusCode,
             Title = ReasonPhrases.GetReasonPhrase(statusCode),
-            Detail = ex.Message,
+            Detail = detail,
             Instance = httpContext.Request.Path
         };
 
