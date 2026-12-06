@@ -6,9 +6,10 @@ namespace Sprint1;
 /// Контроллер для работы с событиями (Event)
 /// </summary>
 /// <param name="_eventsService"></param>
+/// <param name="_bookingService"></param>
 [ApiController]
 [Route("api/[controller]")]
-public class EventsController(IEventService _eventsService) : ControllerBase
+public class EventsController(IEventService _eventsService, IBookingService _bookingService) : ControllerBase
 {
     /// <summary>
     /// Получить все события
@@ -20,14 +21,14 @@ public class EventsController(IEventService _eventsService) : ControllerBase
     /// <param name="pageSize"></param>
     /// <returns></returns>
     [HttpGet]
-    public ActionResult<PaginatedResult<Event>> GetAllEvents(
+    public async Task<ActionResult<PaginatedResult<Event>>> GetAllEventsAsync(
         [FromQuery] string? title,
         [FromQuery] DateTime? from,
         [FromQuery] DateTime? to,
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 10)
     {
-        return Ok(_eventsService.GetAllEvents(title, from, to, page, pageSize));
+        return Ok(await _eventsService.GetAllEventsAsync(title, from, to, page, pageSize));
     }
 
     /// <summary>
@@ -36,10 +37,10 @@ public class EventsController(IEventService _eventsService) : ControllerBase
     /// <param name="id"></param>
     /// <returns></returns>
     [Produces("application/json")]
-    [HttpGet("{id:int}")]
-    public ActionResult<Event> GetEvent(int id)
+    [HttpGet("{id:Guid}")]
+    public async Task<ActionResult<Event>> GetEventAsync(Guid id)
     {
-        return Ok(_eventsService.GetEventById(id));
+        return Ok(await _eventsService.GetEventByIdAsync(id));
     }
 
     /// <summary>
@@ -48,9 +49,9 @@ public class EventsController(IEventService _eventsService) : ControllerBase
     /// <param name="eventDto"></param>
     /// <returns></returns>
     [HttpPost]
-    public IActionResult Create([FromBody] EventDto eventDto)
+    public async Task<IActionResult> CreateAsync([FromBody] EventDto eventDto)
     {
-        return StatusCode(StatusCodes.Status201Created, _eventsService.CreateEvent(eventDto));
+        return StatusCode(StatusCodes.Status201Created, await _eventsService.CreateEventAsync(eventDto));
     }
 
     /// <summary>
@@ -59,10 +60,10 @@ public class EventsController(IEventService _eventsService) : ControllerBase
     /// <param name="id"></param>
     /// <param name="eventDto"></param>
     /// <returns></returns>
-    [HttpPut("{id:int}")]
-    public IActionResult Update(int id, [FromBody] EventDto eventDto)
+    [HttpPut("{id:Guid}")]
+    public async Task<IActionResult> UpdateAsync(Guid id, [FromBody] EventDto eventDto)
     {
-        return Ok(_eventsService.UpdateEvent(id, eventDto));
+        return Ok(await _eventsService.UpdateEventAsync(id, eventDto));
     }
 
     /// <summary>
@@ -70,10 +71,29 @@ public class EventsController(IEventService _eventsService) : ControllerBase
     /// </summary>
     /// <param name="id"></param>
     /// <returns></returns>
-    [HttpDelete("{id:int}")]
-    public IActionResult Delete(int id)
+    [HttpDelete("{id:Guid}")]
+    public async Task<IActionResult> DeleteAsync(Guid id)
     {
-        _eventsService.DeleteEvent(id);
+        await _eventsService.DeleteEventAsync(id);
         return NoContent();
+    }
+    /// <summary>
+    /// Создание бронирование по id события
+    /// </summary>
+    /// <param name="id"></param>
+    /// <returns></returns>
+    [HttpPost("{id:guid}/book")]
+    [ProducesResponseType(StatusCodes.Status202Accepted)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> CreateBooking([FromRoute] Guid id)
+    {
+        var booking = await _bookingService.CreateBookingAsync(id);
+
+        var location = Url.Action(
+        action: nameof(BookingsController.GetBooking),
+        controller: "Bookings",
+        values: new { id = booking.Id });
+
+        return Accepted(location, booking);
     }
 }

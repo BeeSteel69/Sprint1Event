@@ -1,11 +1,17 @@
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc;
+п»їusing Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.OpenApi.Models;
 using Sprint1;
+using System.Diagnostics;
 using System.Reflection;
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.Services
+    .AddOptions<BookingProcessorOptions>()
+    .BindConfiguration(BookingProcessorOptions.SectionName)
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
 
 builder.Services.AddControllers()
      .ConfigureApiBehaviorOptions(options =>
@@ -19,22 +25,34 @@ builder.Services.AddControllers()
                  .SelectMany(v => v.Errors)
                  .Select(e => e.ErrorMessage));
 
-             logger.LogWarning("Ошибка валидации для пути {Path}: {Errors}",
+             logger.LogWarning("РћС€РёР±РєР° РІР°Р»РёРґР°С†РёРё РґР»СЏ РїСѓС‚Рё {Path}: {Errors}",
                  context.HttpContext.Request.Path, errors);
 
-             // Возвращаем стандартный ProblemDetails
+             // Р’РѕР·РІСЂР°С‰Р°РµРј СЃС‚Р°РЅРґР°СЂС‚РЅС‹Р№ ProblemDetails
              var problemDetails = new ValidationProblemDetails(context.ModelState)
              {
                  Status = StatusCodes.Status400BadRequest,
-                 Title = "Произошла одна или несколько ошибок валидации.",
+                 Title = "РџСЂРѕРёР·РѕС€Р»Р° РѕРґРЅР° РёР»Рё РЅРµСЃРєРѕР»СЊРєРѕ РѕС€РёР±РѕРє РІР°Р»РёРґР°С†РёРё.",
                  Detail = errors,
                  Instance = context.HttpContext.Request.Path
              };
 
-             return new BadRequestObjectResult(problemDetails);          
+             return new BadRequestObjectResult(problemDetails);
          };
      });
-builder.Services.AddSingleton<IEventService, EventService>();
+
+// РЎРѕСЃС‚РѕСЏРЅРёРµ РІ РїР°РјСЏС‚Рё (Singleton)
+builder.Services.AddSingleton<InMemoryStorage>();
+
+// Р РµРїРѕР·РёС‚РѕСЂРёРё Рё СЃРµСЂРІРёСЃС‹ (РµРґРёРЅР°СЏ СЃС‚СЂР°С‚РµРіРёСЏ Scoped)
+builder.Services.AddScoped<IEventRepository, InMemoryEventRepository>();
+builder.Services.AddScoped<IBookingRepository, InMemoryBookingRepository>();
+builder.Services.AddScoped<IEventService, EventService>();
+builder.Services.AddScoped<IBookingService, BookingService>();
+
+// Р¤РѕРЅРѕРІС‹Р№ РѕР±СЂР°Р±РѕС‚С‡РёРє
+builder.Services.AddHostedService<BookingProcessorService>();
+
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>
 {
@@ -57,10 +75,15 @@ builder.Services.AddProblemDetails(options =>
         context.ProblemDetails.Title ??= ReasonPhrases.GetReasonPhrase(statusCode);
         context.ProblemDetails.Instance ??= context.HttpContext.Request.Path;
 
-        // Если ответ пришёл без исключения (например, 404 от роутинга), заполняем Detail
+        // Р“Р°СЂР°РЅС‚РёСЂСѓРµРј РЅР°Р»РёС‡РёРµ traceId РІРѕ РІСЃРµС… РѕС‚РІРµС‚Р°С… (Рё РёР· middleware, Рё РёР· СЂРѕСѓС‚РёРЅРіР°)
+        context.ProblemDetails.Extensions.TryAdd(
+           "traceId",
+           Activity.Current?.Id ?? context.HttpContext.TraceIdentifier);
+
+        // Р•СЃР»Рё РѕС‚РІРµС‚ РїСЂРёС€С‘Р» Р±РµР· РёСЃРєР»СЋС‡РµРЅРёСЏ (РЅР°РїСЂРёРјРµСЂ, 404 РѕС‚ СЂРѕСѓС‚РёРЅРіР°), Р·Р°РїРѕР»РЅСЏРµРј Detail
         if (context.Exception is null && context.ProblemDetails.Detail is null && statusCode == 404)
         {
-            context.ProblemDetails.Detail = "Маршрут или ресурс не найден.";
+            context.ProblemDetails.Detail = "РњР°СЂС€СЂСѓС‚ РёР»Рё СЂРµСЃСѓСЂСЃ РЅРµ РЅР°Р№РґРµРЅ.";
         }
     };
 });
@@ -88,4 +111,3 @@ app.UseHttpsRedirection();
 app.MapControllers();
 
 app.Run();
-
