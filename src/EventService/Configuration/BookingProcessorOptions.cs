@@ -22,4 +22,9 @@ public class BookingProcessorOptions
     /// </summary>
     [Range(0, 3600)]
     public int ProcessingDelaySeconds { get; set; } = 2;
+    /// <summary>
+    /// Максимальный лимит параллелизма
+    /// </summary>
+    [Range(1, 100)]
+    public int MaxDegreeOfParallelism { get; set; } = 10;
 }

@@ -46,29 +46,36 @@ public class BookingProcessorService(
 
     private async Task ProcessPendingBookingsAsync(CancellationToken stoppingToken)
     {
-        var processingDelay = TimeSpan.FromSeconds(_options.ProcessingDelaySeconds);
-        await using var scope = scopeFactory.CreateAsyncScope();
-        var bookingRepository = scope.ServiceProvider.GetRequiredService<IBookingRepository>();
+        IEnumerable<Booking> pendingBookings;
 
-        var allBookings = await bookingRepository.GetAllAsync();
-        var pendingBookings = allBookings
-            .Where(b => b.Status == BookingStatus.Pending)
-            .ToList();
-
-        foreach (var booking in pendingBookings)
+        await using (var readScope = scopeFactory.CreateAsyncScope())
         {
-            if (stoppingToken.IsCancellationRequested)
-                break;
+            var bookingRepository = readScope.ServiceProvider.GetRequiredService<IBookingRepository>();
+            pendingBookings = (await bookingRepository.GetAllAsync())
+                .Where(b => b.Status == BookingStatus.Pending);
+        }
 
+        var processingDelay = TimeSpan.FromSeconds(_options.ProcessingDelaySeconds);
+        var parallelOptions = new ParallelOptions
+        {
+            MaxDegreeOfParallelism = _options.MaxDegreeOfParallelism,
+            CancellationToken = stoppingToken
+        };
+
+        await Parallel.ForEachAsync(pendingBookings, parallelOptions, async (booking, ct) =>
+        {
             logger.LogInformation("Начата обработка брони ID {BookingId}...", booking.Id);
-
-            await Task.Delay(processingDelay, stoppingToken); // Имитация вызова внешней системы
+            // Имитация внешнего вызова
+            await Task.Delay(processingDelay, ct);
 
             booking.Status = BookingStatus.Confirmed;
             booking.ProcessedAt = DateTime.UtcNow;
 
+            await using var writeScope = scopeFactory.CreateAsyncScope();
+            var bookingRepository = writeScope.ServiceProvider.GetRequiredService<IBookingRepository>();
+
             await bookingRepository.UpdateAsync(booking);
             logger.LogInformation("Бронь {BookingId} обработана и подтверждена", booking.Id);
-        }
+        });
     }
 }
