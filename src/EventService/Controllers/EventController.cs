@@ -8,7 +8,7 @@ namespace Sprint1;
 /// <param name="_eventsService"></param>
 [ApiController]
 [Route("api/[controller]")]
-public class EventsController(IEventService _eventsService) : ControllerBase
+public class EventsController(IEventService _eventsService, IBookingService _bookingService) : ControllerBase
 {
     /// <summary>
     /// Получить все события
@@ -75,5 +75,17 @@ public class EventsController(IEventService _eventsService) : ControllerBase
     {
         await _eventsService.DeleteEventAsync(id);
         return NoContent();
+    }
+    /// <summary>
+    /// Создание бронирование по id события
+    /// </summary>
+    /// <param name="id"></param>
+    /// <returns></returns>
+    [HttpPost("{id:guid}/book")]
+    public async Task<IActionResult> CreateBooking([FromRoute] Guid id)
+    {
+        var booking = await _bookingService.CreateBookingAsync(id);
+        var location = Url.Action("GetBooking", "Booking", new { id = booking.Id }, Request.Scheme);
+        return Accepted(location, booking);
     }
 }
