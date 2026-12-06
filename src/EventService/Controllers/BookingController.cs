@@ -16,6 +16,7 @@ public class BookingsController(IBookingService _bookingService) : ControllerBas
     /// <param name="id"></param>
     /// <returns></returns>
     [HttpGet("{id:guid}")]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<Booking>> GetBooking([FromRoute] Guid id)
     {
         return Ok(await _bookingService.GetBookingByIdAsync(id));

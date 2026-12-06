@@ -83,6 +83,8 @@ public class EventsController(IEventService _eventsService, IBookingService _boo
     /// <param name="id"></param>
     /// <returns></returns>
     [HttpPost("{id:guid}/book")]
+    [ProducesResponseType(StatusCodes.Status202Accepted)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> CreateBooking([FromRoute] Guid id)
     {
         var booking = await _bookingService.CreateBookingAsync(id);
