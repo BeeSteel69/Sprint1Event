@@ -6,6 +6,12 @@ using Sprint1;
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.Services
+    .AddOptions<BookingProcessorOptions>()
+    .BindConfiguration(BookingProcessorOptions.SectionName)
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+
 builder.Services.AddControllers()
      .ConfigureApiBehaviorOptions(options =>
      {
