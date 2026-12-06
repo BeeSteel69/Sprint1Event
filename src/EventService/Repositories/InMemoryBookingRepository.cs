@@ -3,10 +3,8 @@
 /// <summary>
 /// Репозиторий броней
 /// </summary>
-public class InMemoryBookingRepository : IBookingRepository
+public class InMemoryBookingRepository(InMemoryStorage storage) : IBookingRepository
 {
-    private readonly List<Booking> _bookings = [];
-
     /// <summary>
     /// Получиить все брони
     /// </summary>
@@ -14,7 +12,10 @@ public class InMemoryBookingRepository : IBookingRepository
     public async Task<IEnumerable<Booking>> GetAllAsync()
     {
         await Task.Delay(1);
-        return _bookings;
+        lock (storage.SyncRoot)
+        {
+            return storage.Bookings.ToList();
+        }
     }
     /// <summary>
     /// Получить бронь по id события 
@@ -24,7 +25,10 @@ public class InMemoryBookingRepository : IBookingRepository
     public async Task<IEnumerable<Booking>> GetByEventIdAsync(Guid eventId)
     {
         await Task.Delay(1);
-        return _bookings.Where(b => b.EventId == eventId);
+        lock (storage.SyncRoot)
+        {
+            return storage.Bookings.Where(b => b.EventId == eventId).ToList();
+        }
     }
     /// <summary>
     /// Получить бронь по id
@@ -34,7 +38,10 @@ public class InMemoryBookingRepository : IBookingRepository
     public async Task<Booking?> GetByIdAsync(Guid id)
     {
         await Task.Delay(1);
-        return _bookings.FirstOrDefault(b => b.Id == id);
+        lock (storage.SyncRoot)
+        {
+            return storage.Bookings.FirstOrDefault(b => b.Id == id);
+        }
     }
 
     /// <summary>
@@ -45,7 +52,10 @@ public class InMemoryBookingRepository : IBookingRepository
     public async Task<Booking> AddAsync(Booking booking)
     {
         await Task.Delay(1);
-        _bookings.Add(booking);
+        lock (storage.SyncRoot)
+        {
+            storage.Bookings.Add(booking);
+        }
         return booking;
     }
     /// <summary>
@@ -56,12 +66,14 @@ public class InMemoryBookingRepository : IBookingRepository
     public async Task<bool> UpdateAsync(Booking booking)
     {
         await Task.Delay(1);
-        var index = _bookings.FindIndex(b => b.Id == booking.Id);
-        if (index == -1) return false;
+        lock (storage.SyncRoot)
+        {
+            var index = storage.Bookings.FindIndex(b => b.Id == booking.Id);
+            if (index == -1) return false;
 
-        _bookings[index] = booking;
-
-        return true;
+            storage.Bookings[index] = booking;
+            return true;
+        }
     }
     /// <summary>
     /// Удалить бронь
@@ -70,9 +82,13 @@ public class InMemoryBookingRepository : IBookingRepository
     /// <returns></returns>
     public async Task<bool> DeleteAsync(Guid id)
     {
-        var booking = await GetByIdAsync(id);
-        if (booking == null) return false;
+        await Task.Delay(1);
+        lock (storage.SyncRoot)
+        {
+            var booking = storage.Bookings.FirstOrDefault(b => b.Id == id);
+            if (booking == null) return false;
 
-        return _bookings.Remove(booking);
+            return storage.Bookings.Remove(booking);
+        }
     }
 }

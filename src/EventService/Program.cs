@@ -34,11 +34,16 @@ builder.Services.AddControllers()
          };
      });
 
-builder.Services.AddSingleton<IEventRepository, InMemoryEventRepository>();
-builder.Services.AddSingleton<IBookingRepository, InMemoryBookingRepository>();
+// Состояние в памяти (Singleton)
+builder.Services.AddSingleton<InMemoryStorage>();
+
+// Репозитории и сервисы (единая стратегия Scoped)
+builder.Services.AddScoped<IEventRepository, InMemoryEventRepository>();
+builder.Services.AddScoped<IBookingRepository, InMemoryBookingRepository>();
 builder.Services.AddScoped<IEventService, EventService>();
 builder.Services.AddScoped<IBookingService, BookingService>();
 
+// Фоновый обработчик
 builder.Services.AddHostedService<BookingProcessorService>();
 
 builder.Services.AddEndpointsApiExplorer();

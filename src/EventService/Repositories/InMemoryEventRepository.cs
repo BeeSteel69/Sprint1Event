@@ -1,12 +1,12 @@
-﻿namespace Sprint1;
+﻿using Microsoft.Extensions.Logging;
+
+namespace Sprint1;
 
 /// <summary>
 /// Репозиторий  событий
 /// </summary>
-public class InMemoryEventRepository : IEventRepository
+public class InMemoryEventRepository(InMemoryStorage storage) : IEventRepository
 {
-    private readonly List<Event> _events = [];
-
     /// <summary>
     /// Получить все события
     /// </summary>
@@ -14,7 +14,10 @@ public class InMemoryEventRepository : IEventRepository
     public async Task<IEnumerable<Event>> GetAllAsync()
     {
         await Task.Delay(1);
-        return _events;
+        lock (storage.SyncRoot)
+        {
+            return storage.Events.ToList();
+        }
     }
     /// <summary>
     /// Получить событие по id
@@ -24,7 +27,10 @@ public class InMemoryEventRepository : IEventRepository
     public async Task<Event?> GetByIdAsync(Guid id)
     {
         await Task.Delay(1);
-        return _events.FirstOrDefault(e => e.Id == id);
+        lock (storage.SyncRoot)
+        {
+            return storage.Events.FirstOrDefault(e => e.Id == id);
+        }
     }
     /// <summary>
     /// Добавление события
@@ -34,7 +40,10 @@ public class InMemoryEventRepository : IEventRepository
     public async Task<Event> AddAsync(Event ev)
     {
         await Task.Delay(1);
-        _events.Add(ev);
+        lock (storage.SyncRoot)
+        {
+            storage.Events.Add(ev);
+        }
         return ev;
     }
     /// <summary>
@@ -44,13 +53,14 @@ public class InMemoryEventRepository : IEventRepository
     public async Task<bool> UpdateAsync(Event ev)
     {
         await Task.Delay(1);
-        var index = _events.FindIndex(e => e.Id == ev.Id);
-        if (index != -1)
+        lock (storage.SyncRoot)
         {
-            _events[index] = ev;
+            var index = storage.Events.FindIndex(e => e.Id == ev.Id);
+            if (index == -1) return false;
+
+            storage.Events[index] = ev;
             return true;
         }
-        return false;
     }
     /// <summary>
     /// Удалить событие
@@ -59,12 +69,13 @@ public class InMemoryEventRepository : IEventRepository
     /// <returns></returns>
     public async Task<bool> DeleteAsync(Guid id)
     {
-        var ev = await GetByIdAsync(id);
-        if (ev == null)
+        await Task.Delay(1);
+        lock (storage.SyncRoot)
         {
-            return false;
-        }
+            var @event = storage.Events.FirstOrDefault(e => e.Id == id);
+            if (@event == null) return false;
 
-        return _events.Remove(ev);
+            return storage.Events.Remove(@event);
+        }
     }
 }
