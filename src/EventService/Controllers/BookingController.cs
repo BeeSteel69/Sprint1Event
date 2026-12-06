@@ -1,5 +1,4 @@
 ﻿using Microsoft.AspNetCore.Mvc;
-using System.Threading.Tasks;
 
 namespace Sprint1;
 
@@ -9,15 +8,15 @@ namespace Sprint1;
 /// <param name="_bookingService"></param>
 [ApiController]
 [Route("api/[controller]")]
-public class BookingController(IBookingService _bookingService) : ControllerBase
+public class BookingsController(IBookingService _bookingService) : ControllerBase
 {
     /// <summary>
     /// Получить бронь по id
     /// </summary>
     /// <param name="id"></param>
     /// <returns></returns>
-    [HttpGet("{id}")]
-    public async Task<ActionResult<Booking>> GetBooking(Guid id)
+    [HttpGet("{id:guid}")]
+    public async Task<ActionResult<Booking>> GetBooking([FromRoute] Guid id)
     {
         return Ok(await _bookingService.GetBookingByIdAsync(id));
     }

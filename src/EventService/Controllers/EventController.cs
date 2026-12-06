@@ -6,6 +6,7 @@ namespace Sprint1;
 /// Контроллер для работы с событиями (Event)
 /// </summary>
 /// <param name="_eventsService"></param>
+/// <param name="_bookingService"></param>
 [ApiController]
 [Route("api/[controller]")]
 public class EventsController(IEventService _eventsService, IBookingService _bookingService) : ControllerBase
