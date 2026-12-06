@@ -11,11 +11,11 @@ public class InMemoryBookingRepository : IBookingRepository
     /// Получиить все брони
     /// </summary>
     /// <returns></returns>
-    public async Task<IEnumerable<Booking>> GetAllAsync() 
+    public async Task<IEnumerable<Booking>> GetAllAsync()
     {
-        await Task.Delay(1); 
+        await Task.Delay(1);
         return _bookings;
-    } 
+    }
     /// <summary>
     /// Получить бронь по id события 
     /// </summary>

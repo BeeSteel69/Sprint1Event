@@ -26,9 +26,9 @@ public class BookingService : IBookingService
             throw new InvalidOperationException("Невозможно создать бронь по несуществующему событию");
 
         var booking = new Booking(eventId);
-        
+
         await _bookingRepository.AddAsync(booking);
-        
+
         return booking;
     }
     /// <summary>

@@ -174,7 +174,7 @@ public class EventService : IEventService
     public async Task<bool> EventExistsAsync(Guid id)
     {
         if (await _eventRepository.GetByIdAsync(id) != null) { return true; }
-        
+
         return false;
     }
 }

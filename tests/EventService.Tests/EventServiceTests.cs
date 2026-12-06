@@ -55,7 +55,7 @@ public class EventServiceTests
         // Act & Assert
         var ex = await Assert.ThrowsAsync<ValidationException>(() =>
             service.CreateEventAsync(dto));
-        Assert.Equal(expectedMessage, ex.Message);        
+        Assert.Equal(expectedMessage, ex.Message);
     }
 
     /// <summary>
@@ -70,7 +70,7 @@ public class EventServiceTests
         var dto = new EventDto { Title = "Test", StartAt = DateTime.Now, EndAt = DateTime.Now.AddHours(10), Description = "TestDesc" };
         // Act
         await service.CreateEventAsync(dto);
-        var events =  await service.GetAllEventsAsync(null, null, null);
+        var events = await service.GetAllEventsAsync(null, null, null);
         // Assert
         Assert.Single(events.Items);
         Assert.Equal("Test", events.Items[0].Title);
@@ -175,7 +175,7 @@ public class EventServiceTests
             "NullEnd" => new EventDto { Title = "Тест", StartAt = validStart, EndAt = null },
             "EndBeforeStart" => new EventDto { Title = "Тест", StartAt = validEnd, EndAt = validStart },
             _ => throw new ArgumentOutOfRangeException(nameof(scenario))
-        };        
+        };
         // Act & Assert
         var ex = await Assert.ThrowsAsync<ValidationException>(() =>
             service.UpdateEventAsync(created.Id, invalidDto));
@@ -218,7 +218,7 @@ public class EventServiceTests
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             service.DeleteEventAsync(nonExistentId));
         Assert.Equal("Невозможно удалить несуществующее событие", ex.Message);
-        Assert.Single(allEvents.Items);        
+        Assert.Single(allEvents.Items);
     }
 
     /// <summary>

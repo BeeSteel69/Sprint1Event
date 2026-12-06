@@ -116,7 +116,7 @@ public class BookingServiceTests
         var mockRepo = new Mock<IBookingRepository>();
         var service = new BookingService(mockRepo.Object, mockEventService.Object);
 
-        var initialBooking = new Booking (bookingId, eventId);
+        var initialBooking = new Booking(bookingId, eventId);
 
         mockRepo.Setup(r => r.GetByIdAsync(bookingId)).ReturnsAsync(initialBooking);
 
