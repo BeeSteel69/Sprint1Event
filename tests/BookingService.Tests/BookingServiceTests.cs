@@ -1,4 +1,8 @@
-﻿using Moq;
+﻿using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+using Moq;
 
 namespace Sprint1;
 
@@ -107,27 +111,56 @@ public class BookingServiceTests
     /// </summary>
     /// <returns></returns>
     [Fact]
-    public async Task GetBookingByIdAsync_AfterStatusChange_ReturnsUpdatedStatus()
+    public async Task GetBookingByIdAsync_AfterProcessorRuns_ReturnsUpdatedStatus()
     {
         // Arrange
-        var bookingId = Guid.NewGuid();
+        var storage = new InMemoryStorage();
+        var bookingRepository = new InMemoryBookingRepository(storage);
         var eventId = Guid.NewGuid();
-        var mockEventService = new Mock<IEventService>();
-        var mockRepo = new Mock<IBookingRepository>();
-        var service = new BookingService(mockRepo.Object, mockEventService.Object);
+        var bookingId = Guid.NewGuid();
+        var booking = new Booking(bookingId, eventId);
 
-        var initialBooking = new Booking(bookingId, eventId);
+        await bookingRepository.AddAsync(booking);
 
-        mockRepo.Setup(r => r.GetByIdAsync(bookingId)).ReturnsAsync(initialBooking);
+        var services = new ServiceCollection();
+        services.AddSingleton(storage);
+        services.AddScoped<IBookingRepository, InMemoryBookingRepository>();
+        using var serviceProvider = services.BuildServiceProvider();
 
-        // Act: меняем статус
-        initialBooking.Status = BookingStatus.Confirmed;
-        mockRepo.Setup(r => r.UpdateAsync(initialBooking));
+        var options = Options.Create(new BookingProcessorOptions
+        {
+            PollingIntervalSeconds = 1,
+            ProcessingDelaySeconds = 0,
+            MaxDegreeOfParallelism = 1
+        });
 
-        var updatedBooking = await service.GetBookingByIdAsync(bookingId);
+        var processor = new BookingProcessorService(
+            serviceProvider.GetRequiredService<IServiceScopeFactory>(),
+            options,
+            NullLogger<BookingProcessorService>.Instance);
 
-        // Assert: статус должен быть актуальным
-        Assert.Equal(BookingStatus.Confirmed, updatedBooking.Status);
+        var bookingService = new BookingService(bookingRepository, Mock.Of<IEventService>());
+
+        // Act
+        using var cts = new CancellationTokenSource();
+        await processor.StartAsync(cts.Token);
+
+        var deadline = DateTime.UtcNow.AddSeconds(2);
+        while ((await bookingRepository.GetByIdAsync(booking.Id))?.Status == BookingStatus.Pending
+               && DateTime.UtcNow < deadline)
+        {
+            await Task.Delay(10);
+        }
+
+        await cts.CancelAsync();
+        await processor.StopAsync(CancellationToken.None);
+      
+        var result = await bookingService.GetBookingByIdAsync(booking.Id);
+
+        // Assert
+        Assert.NotNull(result);
+        Assert.Equal(BookingStatus.Confirmed, result.Status);
+        Assert.NotNull(result.ProcessedAt);
     }
 
     /// <summary>
