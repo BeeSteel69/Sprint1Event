@@ -54,9 +54,12 @@ public class EventServiceTests
             _ => throw new ArgumentOutOfRangeException(nameof(scenario))
         };
 
-        // Act & Assert
-        var ex = await Assert.ThrowsAsync<ValidationException>(() =>
-            service.CreateEventAsync(dto));
+        // Act
+        Func<Task> act = () => service.CreateEventAsync(dto);
+
+        // Assert
+        var ex = await Assert.ThrowsAsync<ValidationException>(act);
+
         Assert.Equal(expectedMessage, ex.Message);
     }
 

@@ -180,9 +180,11 @@ public class BookingServiceTests
 
         var service = new BookingService(mockRepo.Object, mockEventService.Object);
 
-        // Act & Assert
-        await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            service.CreateBookingAsync(nonexistentEventId));
+        // Act
+        Func<Task> act = () => service.CreateBookingAsync(nonexistentEventId);
+
+        // Assert
+        await Assert.ThrowsAsync<InvalidOperationException>(act);
     }
     /// <summary>
     /// Создание брони для удалённого события

@@ -121,17 +121,20 @@ public class InMemoryBookingRepositoryTests
         await repository.AddAsync(booking);
 
         var processedTime = DateTime.UtcNow;
-        var updatedBooking = new Booking(booking.Id, booking.EventId);
-        updatedBooking.Status = BookingStatus.Confirmed;
-        updatedBooking.CreatedAt = booking.CreatedAt;
-        updatedBooking.ProcessedAt = processedTime;
+        var updatedBooking = new Booking(booking.Id, booking.EventId)
+        {
+            Status = BookingStatus.Confirmed,
+            CreatedAt = booking.CreatedAt,
+            ProcessedAt = processedTime
+        };
 
         // Act
         var updated = await repository.UpdateAsync(updatedBooking);
-        var fromRepo = await repository.GetByIdAsync(booking.Id);
 
         // Assert
         Assert.True(updated);
+
+        var fromRepo = await repository.GetByIdAsync(booking.Id);        
         Assert.NotNull(fromRepo);
         Assert.Equal(BookingStatus.Confirmed, fromRepo.Status);
         Assert.Equal(processedTime, fromRepo.ProcessedAt);
