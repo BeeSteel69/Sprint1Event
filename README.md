@@ -113,7 +113,7 @@
 
 ## Примеры эндпоинтов API
 
-## Эндпоинт: GET /api/events
+## Эндпоинт: GET /api/Events
 **Описание:** Возвращает список всех событий.
 **Метод:** GET
 **Параметры пути (Path Params):** 
@@ -151,13 +151,15 @@
   * `200 Ok` — Успешно возвращает события
   * `400 Bad Request` —  Невалидные данные
 	{
+	  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.1",
 	  "title": "Bad Request",
 	  "status": 400,
 	  "detail": "Номер страницы (page) должен быть >= 1",
-	  "instance": "/api/Events"
+	  "instance": "/api/Events",
+	  "traceId": "00-2cb24a2f6ca136750cd0d7fb5a3c24cc-ea0d447d1853ff60-00"
 	}
 
-## Эндпоинт: GET /api/events/{id}
+## Эндпоинт: GET /api/Events/{id}
 **Описание:** Возвращает событие по ID.
 **Метод:** GET
 **Параметры пути (Path Params):** `id` (Guid) — Уникальный идентификатор события.
@@ -175,13 +177,15 @@
   * `200 Ok` — Успешно возвращает событие по ID
   * `404 Not Found` —  Не найдено событие по ID
 	{
+	  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
 	  "title": "Not Found",
 	  "status": 404,
 	  "detail": "Невозможно получить несуществующее событие",
-	  "instance": "/api/Events/44"
+	  "instance": "/api/Events/f2f28887-cd07-404d-a724-2c88a668d227",
+	  "traceId": "00-9e3aabdd755417bb04c321df78882997-7270ebab4fa089b8-00"
 	}
   
-## Эндпоинт: POST /api/events
+## Эндпоинт: POST /api/Events
 **Описание:** Создаёт новое событие.
 **Метод:** POST
 **Параметры пути (Path Params):** Без параметров
@@ -208,13 +212,15 @@
   * `201 Created` — Возвращает созданное событие с присвоенным ID.
   * `400 Bad Request` —  Невалидные данные
 	{
+	  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.1",
 	  "title": "Bad Request",
 	  "status": 400,
 	  "detail": "Дата окончания (EndAt) должна быть строго позже даты начала (StartAt)",
-	  "instance": "/api/Events"
+	  "instance": "/api/Events",
+	  "traceId": "00-83eefc1110a1151ae776f7db150d7591-4125b331a4ba59e2-00"
 	}
   
-## Эндпоинт: PUT /api/events/{id}
+## Эндпоинт: PUT /api/Events/{id}
 **Описание:** Обновляет событие по ID
 **Метод:** PUT
 **Параметры пути (Path Params):** `id` (Guid) — Уникальный идентификатор события.
@@ -241,20 +247,24 @@
   * `200 Ok` — Успешное обновление события по ID.
   * `400 Bad Request` —  Невалидные данные
 	{
+	  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.1",
 	  "title": "Bad Request",
 	  "status": 400,
 	  "detail": "Дата окончания (EndAt) должна быть строго позже даты начала (StartAt)",
-	  "instance": "/api/Events/44"
+	  "instance": "/api/Events/f3f28887-cd07-404d-a724-2c88a668d227",
+	  "traceId": "00-53b0b71315f482723c1dd0a05a653d7b-39a1480ff53d716f-00"
 	}
   * `404 Not Found` —  Не найдено событие по ID
 	{
+	  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
 	  "title": "Not Found",
 	  "status": 404,
 	  "detail": "Невозможно обновить несуществующее событие",
-	  "instance": "/api/Events/44"
+	  "instance": "/api/Events/f4f28887-cd07-404d-a724-2c88a668d227",
+	  "traceId": "00-6f72c645ecd568eccc245859cb165cef-9efc68a3a24cec7a-00"
 	}
 
-## Эндпоинт: DELETE /api/events/{id}
+## Эндпоинт: DELETE /api/Events/{id}
 **Описание:** Удаляет событие по ID
 **Метод:** DELETE
 **Параметры пути (Path Params):** `id` (Guid) — Уникальный идентификатор события.
@@ -262,13 +272,15 @@
   * `204 No Content` — Успешное удаление события по ID.
   * `404 Not Found` —  Не найдено событие по ID
 	{
+	  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
 	  "title": "Not Found",
 	  "status": 404,
 	  "detail": "Невозможно удалить несуществующее событие",
-	  "instance": "/api/Events/22"
+	  "instance": "/api/Events/f4f28887-cd07-404d-a724-2c88a668d227",
+	  "traceId": "00-53c57b65fb3902b47e4d5133013c1fc9-e238beef66bd59bc-00"
 	}
   
-## Эндпоинт: POST /api/events/{id}/book
+## Эндпоинт: POST /api/Events/{id}/book
 **Описание:** Создаёт новую бронь по id события.
 **Метод:** POST
 **Параметры пути (Path Params):** `id` (Guid) — Идентификатор события.
@@ -286,14 +298,16 @@
   * `202 Accepted` — Возвращает созданную бронь с присвоенным ID.
   * `404 Not Found` —  Не найдено событие, по которому создаём бронь
 	{
+	  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
 	  "title": "Not Found",
 	  "status": 404,
 	  "detail": "Невозможно создать бронь по несуществующему событию",
-	  "instance": "/api/Booking"
+	  "instance": "/api/Events/f4f28887-cd07-404d-a724-2c88a668d227/book",
+	  "traceId": "00-96c65f18b9796a388469dc83c736dc76-f68e1d9ec2b11dfe-00"
 	}
 
 	
-## Эндпоинт: GET /api/booking/{id}
+## Эндпоинт: GET /api/Bookings/{id}
 **Описание:** Получить бронь по ID.
 **Метод:** GET
 **Параметры пути (Path Params):** `id` (Guid) — Уникальный идентификатор брони.
@@ -311,12 +325,14 @@
   * `200 Ok` — Успешно возвращает событие по ID
   * `404 Not Found` —  Не найдена бронь по ID
 	{
+	  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
 	  "title": "Not Found",
 	  "status": 404,
 	  "detail": "Невозможно получить несуществующую бронь",
-	  "instance": "/api/Booking/3fa85f64-5717-4562-b3fc-2c963f66afa6"
+	  "instance": "/api/Bookings/f3f28887-cd07-404d-a724-2c88a668d227",
+	  "traceId": "00-184ab75a35c380638441615c0f11941f-2de663690d0e0889-00"
 	}
-
+	
 ## Пример типового использования
 **Сценарий:** Бронирование места на событии
 **Цель:** Пользователь бронирует место на событии; система создаёт бронь со статусом Pending, позже фоновый сервис подтверждает её и ставит Confirmed.
@@ -333,7 +349,7 @@
 5. Сервис сохраняет бронь в хранилище через репозиторий.
 6. Контроллер возвращает клиенту 202 Accepted и данные брони.
 7. Фоновый сервис периодически опрашивает хранилище, находит брони со статусом Pending, имитирует обработку (задержку), затем меняет статус на Confirmed и заполняет ProcessedAt.
-8. Клиент запрашивает бронь по Id (GET /api/bookings/{id}) по ссылке из Location и видит актуальный статус Confirmed и время обработки статуса.
+8. Клиент запрашивает бронь по Id (GET /api/Bookings/{id}) по ссылке из Location и видит актуальный статус Confirmed и время обработки статуса.
 
 ## Unit-тесты
 
