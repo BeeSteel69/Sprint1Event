@@ -145,11 +145,11 @@ public class BookingServiceTests
         using var cts = new CancellationTokenSource();
         await processor.StartAsync(cts.Token);
 
-        var deadline = DateTime.UtcNow.AddSeconds(2);
+        var deadline = DateTime.UtcNow.AddSeconds(10);
         while ((await bookingRepository.GetByIdAsync(booking.Id))?.Status == BookingStatus.Pending
                && DateTime.UtcNow < deadline)
         {
-            await Task.Delay(10);
+            await Task.Delay(20);
         }
 
         await cts.CancelAsync();

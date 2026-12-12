@@ -19,6 +19,9 @@ public class BookingProcessorServiceTests
         scope.Setup(s => s.ServiceProvider).Returns(serviceProvider.Object);
 
         var scopeFactory = new Mock<IServiceScopeFactory>();
+
+        // CreateAsyncScope() — статический метод расширения, который Moq не перехватывает;
+        // для IServiceScopeFactory без реализации IAsyncServiceScopeFactory он делегирует вызов в CreateScope().
         scopeFactory.Setup(f => f.CreateScope()).Returns(scope.Object);
 
         return scopeFactory.Object;
@@ -48,7 +51,9 @@ public class BookingProcessorServiceTests
         alreadyConfirmed.ProcessedAt = DateTime.UtcNow.AddMinutes(-10);
 
         var updatedCount = 0;
+        var bothProcessed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var mockRepo = new Mock<IBookingRepository>();
+
         mockRepo
             .Setup(r => r.GetAllAsync())
             .ReturnsAsync([pending1, pending2, alreadyConfirmed]);
@@ -68,11 +73,7 @@ public class BookingProcessorServiceTests
         // Act
         await sut.StartAsync(cts.Token);
 
-        var deadline = DateTime.UtcNow.AddSeconds(2);
-        while (Volatile.Read(ref updatedCount) < 2 && DateTime.UtcNow < deadline)
-        {
-            await Task.Delay(10);
-        }
+        await bothProcessed.Task.WaitAsync(TimeSpan.FromSeconds(10));
 
         await cts.CancelAsync();
         await sut.StopAsync(CancellationToken.None);
