@@ -36,7 +36,7 @@ public class BookingProcessorService(
             }
             catch (Exception ex)
             {
-                logger.LogError(ex, "Ошибка при обработке бронирований");
+                logger.LogError(ex, "Ошибка при обработке бронирований");   
             }
             await Task.Delay(pollingInterval, stoppingToken); // Пауза между проверками - 5 секунд
         }
@@ -68,13 +68,17 @@ public class BookingProcessorService(
             // Имитация внешнего вызова
             await Task.Delay(processingDelay, ct);
 
-            booking.Status = BookingStatus.Confirmed;
-            booking.ProcessedAt = DateTime.UtcNow;
+            var updatedBooking = new Booking(booking.Id, booking.EventId)
+            {
+                Status = BookingStatus.Confirmed,
+                CreatedAt = booking.CreatedAt,
+                ProcessedAt = DateTime.UtcNow
+            };
 
             await using var writeScope = scopeFactory.CreateAsyncScope();
             var bookingRepository = writeScope.ServiceProvider.GetRequiredService<IBookingRepository>();
 
-            await bookingRepository.UpdateAsync(booking);
+            await bookingRepository.UpdateAsync(updatedBooking);
             logger.LogInformation("Бронь {BookingId} обработана и подтверждена", booking.Id);
         });
     }
