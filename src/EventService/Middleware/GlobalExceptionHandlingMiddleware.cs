@@ -91,7 +91,7 @@ public class GlobalExceptionHandlingMiddleware
         => ex switch
         {
             ValidationException => StatusCodes.Status400BadRequest,
-            InvalidOperationException => StatusCodes.Status404NotFound,
+            InvalidOperationException or KeyNotFoundException => StatusCodes.Status404NotFound,
             _ => StatusCodes.Status500InternalServerError
         };
 }
