@@ -52,7 +52,7 @@ public class BookingProcessorService(
         {
             var bookingRepository = readScope.ServiceProvider.GetRequiredService<IBookingRepository>();
             pendingBookings = (await bookingRepository.GetAllAsync())
-                .Where(b => b.Status == BookingStatus.Pending);
+                .Where(b => b.Status == BookingStatus.Pending).ToList();
         }
 
         var processingDelay = TimeSpan.FromSeconds(_options.ProcessingDelaySeconds);
