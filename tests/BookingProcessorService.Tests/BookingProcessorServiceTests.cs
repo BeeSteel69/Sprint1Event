@@ -46,9 +46,11 @@ public class BookingProcessorServiceTests
         // Arrange
         var pending1 = new Booking(Guid.NewGuid(), Guid.NewGuid());
         var pending2 = new Booking(Guid.NewGuid(), Guid.NewGuid());
-        var alreadyConfirmed = new Booking(Guid.NewGuid(), Guid.NewGuid());
-        alreadyConfirmed.Status = BookingStatus.Confirmed;
-        alreadyConfirmed.ProcessedAt = DateTime.UtcNow.AddMinutes(-10);
+        var alreadyConfirmed = new Booking(Guid.NewGuid(), Guid.NewGuid())
+        {
+            Status = BookingStatus.Confirmed,
+            ProcessedAt = DateTime.UtcNow.AddMinutes(-10)
+        };
 
         var updatedCount = 0;
         var bothProcessed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -60,12 +62,18 @@ public class BookingProcessorServiceTests
 
         mockRepo
             .Setup(r => r.UpdateAsync(It.IsAny<Booking>()))
-            .Callback(() => Interlocked.Increment(ref updatedCount))
+            .Callback(() =>
+            {
+                if (Interlocked.Increment(ref updatedCount) >= 2)
+                {
+                    bothProcessed.TrySetResult();
+                }
+            })
             .ReturnsAsync(true);
 
         var sut = new BookingProcessorService(
             CreateScopeFactory(mockRepo.Object),
-            CreateOptions(),
+            CreateOptions(pollingIntervalSeconds: 1, processingDelaySeconds: 0, maxDegreeOfParallelism: 1),
             NullLogger<BookingProcessorService>.Instance);
 
         using var cts = new CancellationTokenSource();
@@ -79,15 +87,26 @@ public class BookingProcessorServiceTests
         await sut.StopAsync(CancellationToken.None);
 
         // Assert
-        Assert.Equal(BookingStatus.Confirmed, pending1.Status);
-        Assert.NotNull(pending1.ProcessedAt);
+        Assert.Equal(BookingStatus.Pending, pending1.Status);
+        Assert.Equal(BookingStatus.Pending, pending2.Status);
 
-        Assert.Equal(BookingStatus.Confirmed, pending2.Status);
-        Assert.NotNull(pending2.ProcessedAt);
+        mockRepo.Verify(
+            r => r.UpdateAsync(It.Is<Booking>(b =>
+                b.Id == pending1.Id &&
+                b.Status == BookingStatus.Confirmed &&
+                b.ProcessedAt != null)),
+            Times.Once);
 
-        mockRepo.Verify(r => r.UpdateAsync(It.Is<Booking>(b => b.Id == pending1.Id)), Times.Once);
-        mockRepo.Verify(r => r.UpdateAsync(It.Is<Booking>(b => b.Id == pending2.Id)), Times.Once);
-        mockRepo.Verify(r => r.UpdateAsync(It.Is<Booking>(b => b.Id == alreadyConfirmed.Id)), Times.Never);
+        mockRepo.Verify(
+            r => r.UpdateAsync(It.Is<Booking>(b =>
+                b.Id == pending2.Id &&
+                b.Status == BookingStatus.Confirmed &&
+                b.ProcessedAt != null)),
+            Times.Once);
+
+        mockRepo.Verify(
+            r => r.UpdateAsync(It.Is<Booking>(b => b.Id == alreadyConfirmed.Id)),
+            Times.Never);
     }
 
     [Fact]
@@ -132,6 +151,7 @@ public class BookingProcessorServiceTests
     {
         // Arrange
         var pending = new Booking(Guid.NewGuid(), Guid.NewGuid());
+        var processedSignal = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
         var callCount = 0;
         var mockRepo = new Mock<IBookingRepository>();
@@ -149,6 +169,7 @@ public class BookingProcessorServiceTests
 
         mockRepo
             .Setup(r => r.UpdateAsync(It.IsAny<Booking>()))
+            .Callback(() => processedSignal.TrySetResult())
             .ReturnsAsync(true);
 
         var mockLogger = new Mock<ILogger<BookingProcessorService>>();
@@ -163,19 +184,20 @@ public class BookingProcessorServiceTests
         // Act
         await sut.StartAsync(cts.Token);
 
-        // Ждём первый ошибочный проход и второй успешный проход (через ~1 сек)
-        var deadline = DateTime.UtcNow.AddSeconds(3);
-        while (pending.Status == BookingStatus.Pending && DateTime.UtcNow < deadline)
-        {
-            await Task.Delay(15);
-        }
+        // Ждём первый ошибочный проход и второй успешный проход с запасом для CI
+        await processedSignal.Task.WaitAsync(TimeSpan.FromSeconds(10));
 
         await cts.CancelAsync();
         await sut.StopAsync(CancellationToken.None);
 
         // Assert
-        Assert.Equal(BookingStatus.Confirmed, pending.Status);
-        mockRepo.Verify(r => r.UpdateAsync(It.Is<Booking>(b => b.Id == pending.Id)), Times.Once);
+        Assert.Equal(BookingStatus.Pending, pending.Status);
+        mockRepo.Verify(
+            r => r.UpdateAsync(It.Is<Booking>(b =>
+                b.Id == pending.Id &&
+                b.Status == BookingStatus.Confirmed &&
+                b.ProcessedAt != null)),
+            Times.Once);
         mockLogger.Verify(
             l => l.Log(
                 LogLevel.Error,
