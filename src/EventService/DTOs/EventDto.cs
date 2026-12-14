@@ -1,6 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
-
-namespace Sprint1;
+﻿namespace Sprint1;
 
 /// <summary>
 /// DTO для создания нового события
