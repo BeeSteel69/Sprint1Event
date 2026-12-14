@@ -92,6 +92,7 @@ public class GlobalExceptionHandlingMiddleware
         {
             ValidationException => StatusCodes.Status400BadRequest,
             InvalidOperationException or KeyNotFoundException => StatusCodes.Status404NotFound,
+            NoAvailableSeatsException => StatusCodes.Status409Conflict,
             _ => StatusCodes.Status500InternalServerError
         };
 }
