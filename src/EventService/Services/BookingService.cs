@@ -7,6 +7,8 @@ public class BookingService : IBookingService
 {
     private readonly IBookingRepository _bookingRepository;
     private readonly IEventService _eventService;
+
+    private static readonly object _bookingLock = new();
     /// <summary>
     /// Конструктор
     /// </summary>
@@ -20,16 +22,26 @@ public class BookingService : IBookingService
     /// </summary>
     /// <param name="eventId"></param>
     /// <returns></returns>
-    public async Task<Booking> CreateBookingAsync(Guid eventId)
+    /// <exception cref="NoAvailableSeatsException"></exception>
+    public Task<Booking> CreateBookingAsync(Guid eventId)
     {
-        if (!await _eventService.EventExistsAsync(eventId))
-            throw new InvalidOperationException("Невозможно создать бронь по несуществующему событию");
+        lock (_bookingLock)
+        {
+            var eventItem = _eventService.GetEventByIdAsync(eventId).GetAwaiter().GetResult();
 
-        var booking = new Booking(eventId);
+            if (!eventItem.TryReserveSeats())
+            {
+                throw new NoAvailableSeatsException("No available seats for this event");
+            }
 
-        await _bookingRepository.AddAsync(booking);
+            _eventService.UpdateEventAsync(eventItem).GetAwaiter().GetResult();
 
-        return booking;
+            var booking = new Booking(eventId);
+
+            _bookingRepository.AddAsync(booking).GetAwaiter().GetResult();
+
+            return Task.FromResult(booking);
+        }
     }
     /// <summary>
     /// Получить бронь по id

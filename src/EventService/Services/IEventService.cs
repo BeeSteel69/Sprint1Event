@@ -23,6 +23,12 @@ public interface IEventService
     /// </summary>
     /// <param name="eventDto"></param>
     Task<EventInfo> CreateEventAsync(EventDto eventDto);
+    /// <summary>
+    /// Обновить (внутренняя системная операция)
+    /// </summary>
+    /// <param name="eventItem"></param>
+    /// <returns></returns>
+    Task UpdateEventAsync(Event eventItem);
 
     /// <summary>
     /// Обновить событие через Dto

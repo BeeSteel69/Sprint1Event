@@ -121,6 +121,15 @@ public class EventService : IEventService
             AvailableSeats = newEvent.AvailableSeats
         };
     }
+    /// <summary>
+    /// Метод изменения события (внутренняя системная операция)
+    /// </summary>
+    /// <param name="eventItem"></param>
+    /// <returns></returns>
+    public async Task UpdateEventAsync(Event eventItem)
+    {
+        await _eventRepository.UpdateAsync(eventItem);
+    }
 
     /// <summary>
     /// Метод изменения события по ID
