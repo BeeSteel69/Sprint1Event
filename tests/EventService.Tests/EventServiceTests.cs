@@ -46,7 +46,7 @@ public class EventServiceTests
         var dto = scenario switch
         {
             "EmptyTitle" => new EventDto { Title = "", StartAt = validStart, EndAt = validEnd, TotalSeats = 1 },
-            "NullStart" => new EventDto { Title = "Тест", StartAt = null, EndAt = validEnd , TotalSeats = 1 },
+            "NullStart" => new EventDto { Title = "Тест", StartAt = null, EndAt = validEnd, TotalSeats = 1 },
             "DefaultStart" => new EventDto { Title = "Тест", StartAt = default(DateTime), EndAt = validEnd, TotalSeats = 1 },
             "NullEnd" => new EventDto { Title = "Тест", StartAt = validStart, EndAt = null, TotalSeats = 1 },
             "EndBeforeStart" => new EventDto { Title = "Тест", StartAt = validEnd, EndAt = validStart, TotalSeats = 1 },
@@ -73,7 +73,7 @@ public class EventServiceTests
         var eventRepository = new InMemoryEventRepository(memoryStorage);
         var service = new EventService(eventRepository);
         var dto = new EventDto { Title = "Test", StartAt = DateTime.Now, EndAt = DateTime.Now.AddHours(10), TotalSeats = 1, Description = "TestDesc" };
-        
+
         // Act
         await service.CreateEventAsync(dto);
         var events = await service.GetAllEventsAsync(null, null, null);
@@ -135,9 +135,9 @@ public class EventServiceTests
         var memoryStorage = new InMemoryStorage();
         var eventRepository = new InMemoryEventRepository(memoryStorage);
         var service = new EventService(eventRepository);
-        var dto = new EventDto { Title = "Old", StartAt = DateTime.Now, EndAt = DateTime.Now.AddHours(1) , TotalSeats = 1 };
+        var dto = new EventDto { Title = "Old", StartAt = DateTime.Now, EndAt = DateTime.Now.AddHours(1), TotalSeats = 1 };
         var created = await service.CreateEventAsync(dto);
-        var updateDto = new EventDto { Title = "New", StartAt = created.StartAt, EndAt = created.EndAt, TotalSeats =  created.TotalSeats };
+        var updateDto = new EventDto { Title = "New", StartAt = created.StartAt, EndAt = created.EndAt, TotalSeats = created.TotalSeats };
         // Act
         var result = await service.UpdateEventAsync(created.Id, updateDto);
         // Assert
@@ -155,7 +155,7 @@ public class EventServiceTests
         var memoryStorage = new InMemoryStorage();
         var eventRepository = new InMemoryEventRepository(memoryStorage);
         var service = new EventService(eventRepository);
-        var dto = new EventDto { Title = "New Event", StartAt = DateTime.Now, EndAt = DateTime.Now.AddHours(1) , TotalSeats = 1 };
+        var dto = new EventDto { Title = "New Event", StartAt = DateTime.Now, EndAt = DateTime.Now.AddHours(1), TotalSeats = 1 };
         var nonExistentId = Guid.NewGuid();
         var initialCount = (await service.GetAllEventsAsync(null, null, null)).Items.Count;
 
@@ -263,7 +263,7 @@ public class EventServiceTests
         await service.CreateEventAsync(new EventDto { Title = "Event Small", StartAt = DateTime.Now, EndAt = DateTime.Now.AddHours(2), TotalSeats = 1 });
         await service.CreateEventAsync(new EventDto { Title = "Event Big", StartAt = DateTime.Now, EndAt = DateTime.Now.AddHours(2), TotalSeats = 1 });
         await service.CreateEventAsync(new EventDto { Title = "Event BiggieSmalls", StartAt = DateTime.Now, EndAt = DateTime.Now.AddHours(2), TotalSeats = 1 });
-        
+
         // Act
         var result = await service.GetAllEventsAsync("small", null, null);
 

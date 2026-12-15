@@ -134,7 +134,7 @@ public class InMemoryBookingRepositoryTests
         // Assert
         Assert.True(updated);
 
-        var fromRepo = await repository.GetByIdAsync(booking.Id);        
+        var fromRepo = await repository.GetByIdAsync(booking.Id);
         Assert.NotNull(fromRepo);
         Assert.Equal(BookingStatus.Confirmed, fromRepo.Status);
         Assert.Equal(processedTime, fromRepo.ProcessedAt);
