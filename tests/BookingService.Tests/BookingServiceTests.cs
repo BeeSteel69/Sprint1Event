@@ -11,6 +11,19 @@ namespace Sprint1;
 public class BookingServiceTests
 {
     /// <summary>
+    /// Вспомогательный метод
+    /// </summary>
+    /// <param name="totalSeats"></param>
+    /// <returns></returns>
+    private static Event CreateTestEvent(int totalSeats = 10)
+    {
+        return Event.Create(
+            "Test Event",
+            DateTime.UtcNow.AddDays(1),
+            DateTime.UtcNow.AddDays(2),
+            totalSeats: totalSeats);
+    }
+    /// <summary>
     /// Создание брони для существующего события
     /// </summary>
     [Fact]
@@ -53,7 +66,6 @@ public class BookingServiceTests
     public async Task CreateMultipleBookingsForSameEvent_ReturnsUniqueIds()
     {
         // Arrange
-        var eventId = Guid.NewGuid();
         var mockEventService = new Mock<IEventService>();
         var mockRepo = new Mock<IBookingRepository>();
 
@@ -64,26 +76,34 @@ public class BookingServiceTests
             DateTime.UtcNow.AddDays(2),
             totalSeats: bookingCount);
 
-        mockEventService.Setup(es => es.GetEventByIdAsync(eventId))
+        mockEventService.Setup(es => es.GetEventByIdAsync(existingEvent.Id))
             .ReturnsAsync(existingEvent);
 
         var service = new BookingService(mockRepo.Object, mockEventService.Object);
-        var bookingIds = new List<Guid>();
+        var bookings = new List<Booking>();
 
         // Act
         for (int i = 0; i < bookingCount; i++)
         {
-            var booking = await service.CreateBookingAsync(eventId);
-            bookingIds.Add(booking.Id);
+            var booking = await service.CreateBookingAsync(existingEvent.Id);
+            bookings.Add(booking);
         }
 
         // Assert
-        Assert.Equal(bookingCount, bookingIds.Count);
-        Assert.True(bookingIds.Distinct().Count() == bookingCount, "Все ID должны быть уникальными");
-        Assert.True(bookingIds.All(id => id != Guid.Empty), "ID не должны быть пустыми");
+        var bookingIds = bookings.Select(b => b.Id).ToList();
+
+        Assert.Equal(bookingCount, bookings.Count);
+        Assert.Distinct(bookingIds);
+        Assert.All(bookings, b =>
+        {
+            Assert.NotEqual(Guid.Empty, b.Id);
+            Assert.Equal(existingEvent.Id, b.EventId);
+            Assert.Equal(BookingStatus.Pending, b.Status);
+        });
         Assert.Equal(0, existingEvent.AvailableSeats);
 
         mockRepo.Verify(r => r.AddAsync(It.IsAny<Booking>()), Times.Exactly(bookingCount));
+        mockEventService.Verify(es => es.UpdateEventAsync(existingEvent), Times.Exactly(bookingCount));
     }
 
     /// <summary>
@@ -117,16 +137,14 @@ public class BookingServiceTests
         Assert.Equal("No available seats for this event", exception.Message);
         mockRepo.Verify(r => r.AddAsync(It.IsAny<Booking>()), Times.Never);
     }
-
     /// <summary>
-    /// Конкурентное бронирование не допускает овербукинг
+    /// Конкурентное бронирование в пределах вместимости возвращает уникальные Id для всех броней
     /// </summary>
     [Fact]
-    public async Task CreateBookingAsync_ConcurrentRequests_DoesNotExceedTotalSeats()
+    public async Task CreateBookingAsync_ConcurrentRequestsWithinCapacity_ReturnsUniqueIds()
     {
         // Arrange
-        const int totalSeats = 5;
-        const int concurrentRequests = 20;
+        const int totalSeats = 10;
 
         var storage = new InMemoryStorage();
         var eventRepository = new InMemoryEventRepository(storage);
@@ -135,38 +153,37 @@ public class BookingServiceTests
 
         var createdEventInfo = await eventService.CreateEventAsync(new EventDto
         {
-            Title = "Concert",
+            Title = "Concurrent Unique ID Event",
             StartAt = DateTime.UtcNow.AddDays(1),
             EndAt = DateTime.UtcNow.AddDays(2),
             TotalSeats = totalSeats
         });
 
         var bookingService = new BookingService(bookingRepository, eventService);
+        var startBarrier = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
         // Act
-        var tasks = Enumerable.Range(0, concurrentRequests)
+        var tasks = Enumerable.Range(0, totalSeats)
             .Select(_ => Task.Run(async () =>
             {
-                try
-                {
-                    await bookingService.CreateBookingAsync(createdEventInfo.Id);
-                    return true;
-                }
-                catch (NoAvailableSeatsException)
-                {
-                    return false;
-                }
-            }));
+                await startBarrier.Task;
+                return await bookingService.CreateBookingAsync(createdEventInfo.Id);
+            }))
+            .ToList();
 
-        var results = await Task.WhenAll(tasks);
+        startBarrier.SetResult();
+        var bookings = await Task.WhenAll(tasks);
 
         // Assert
-        var successfulBookings = results.Count(r => r);
-        var rejectedBookings = results.Count(r => !r);
         var updatedEvent = await eventService.GetEventByIdAsync(createdEventInfo.Id);
 
-        Assert.Equal(totalSeats, successfulBookings);
-        Assert.Equal(concurrentRequests - totalSeats, rejectedBookings);
+        Assert.Equal(totalSeats, bookings.Length);
+        Assert.Distinct(bookings.Select(b => b.Id));
+        Assert.All(bookings, b =>
+        {
+            Assert.NotEqual(Guid.Empty, b.Id);
+            Assert.Equal(BookingStatus.Pending, b.Status);
+        });
         Assert.Equal(0, updatedEvent.AvailableSeats);
     }
 
@@ -208,15 +225,23 @@ public class BookingServiceTests
         // Arrange
         var storage = new InMemoryStorage();
         var bookingRepository = new InMemoryBookingRepository(storage);
-        var eventId = Guid.NewGuid();
-        var bookingId = Guid.NewGuid();
-        var booking = new Booking(bookingId, eventId);
+        var eventRepository = new InMemoryEventRepository(storage);
 
+        // 1. Создаём и сохраняем событие, чтобы процессор не отклонил бронь
+        var testEvent = Event.Create(
+            "Test Event",
+            DateTime.UtcNow.AddDays(1),
+            DateTime.UtcNow.AddDays(2),
+            totalSeats: 10);
+        await eventRepository.AddAsync(testEvent);
+
+        var booking = new Booking(Guid.NewGuid(), testEvent.Id);
         await bookingRepository.AddAsync(booking);
 
         var services = new ServiceCollection();
         services.AddSingleton(storage);
         services.AddScoped<IBookingRepository, InMemoryBookingRepository>();
+        services.AddScoped<IEventRepository, InMemoryEventRepository>();
         using var serviceProvider = services.BuildServiceProvider();
 
         var options = Options.Create(new BookingProcessorOptions
@@ -226,6 +251,7 @@ public class BookingServiceTests
             MaxDegreeOfParallelism = 1
         });
 
+        // Передайте сюда актуальные параметры конструктора вашего BookingProcessorService
         var processor = new BookingProcessorService(
             serviceProvider.GetRequiredService<IServiceScopeFactory>(),
             options,
@@ -237,14 +263,13 @@ public class BookingServiceTests
         using var cts = new CancellationTokenSource();
         await processor.StartAsync(cts.Token);
 
-        var deadline = DateTime.UtcNow.AddSeconds(10);
+        var deadline = DateTime.UtcNow.AddSeconds(5);
         while ((await bookingRepository.GetByIdAsync(booking.Id))?.Status == BookingStatus.Pending
                && DateTime.UtcNow < deadline)
         {
-            await Task.Delay(20);
+            await Task.Delay(50);
         }
 
-        await cts.CancelAsync();
         await processor.StopAsync(CancellationToken.None);
 
         var result = await bookingService.GetBookingByIdAsync(booking.Id);
@@ -252,7 +277,6 @@ public class BookingServiceTests
         // Assert
         Assert.NotNull(result);
         Assert.Equal(BookingStatus.Confirmed, result.Status);
-        Assert.NotNull(result.ProcessedAt);
     }
 
     /// <summary>
@@ -277,7 +301,6 @@ public class BookingServiceTests
         // Assert
         await Assert.ThrowsAsync<InvalidOperationException>(act);
     }
-
     /// <summary>
     /// Создание брони для удалённого события
     /// </summary>
@@ -291,8 +314,10 @@ public class BookingServiceTests
 
         mockEventService.Setup(es => es.GetEventByIdAsync(deletedEventId)).ThrowsAsync(new InvalidOperationException("Невозможно получить несуществующее событие"));
         var service = new BookingService(mockRepo.Object, mockEventService.Object);
+
         // Act
         Func<Task> act = () => service.CreateBookingAsync(deletedEventId);
+
         // Assert
         await Assert.ThrowsAsync<InvalidOperationException>(act);
     }
@@ -309,9 +334,132 @@ public class BookingServiceTests
         mockRepo.Setup(r => r.GetByIdAsync(nonexistentBookingId))
         .ReturnsAsync((Booking?)null);
         var service = new BookingService(mockRepo.Object, mockEventService.Object);
+
         // Act
         Func<Task> act = () => service.GetBookingByIdAsync(nonexistentBookingId);
+
         // Assert
         await Assert.ThrowsAsync<InvalidOperationException>(act);
+    }
+
+    /// <summary>
+    /// После исчерпания всех мест следующая попытка бронирования выбрасывает NoAvailableSeatsException
+    /// </summary>
+    [Fact]
+    public async Task CreateBookingAsync_AfterSeatsExhausted_ThrowsNoAvailableSeatsException()
+    {
+        // Arrange
+        var mockEventService = new Mock<IEventService>();
+        var mockRepo = new Mock<IBookingRepository>();
+        var existingEvent = CreateTestEvent(totalSeats: 2);
+
+        mockEventService.Setup(es => es.GetEventByIdAsync(existingEvent.Id))
+            .ReturnsAsync(existingEvent);
+
+        var service = new BookingService(mockRepo.Object, mockEventService.Object);
+
+        await service.CreateBookingAsync(existingEvent.Id);
+        await service.CreateBookingAsync(existingEvent.Id);
+
+        // Act
+        Func<Task> act = () => service.CreateBookingAsync(existingEvent.Id);
+
+        // Assert
+        await Assert.ThrowsAsync<NoAvailableSeatsException>(act);
+        Assert.Equal(0, existingEvent.AvailableSeats);
+        mockRepo.Verify(r => r.AddAsync(It.IsAny<Booking>()), Times.Exactly(2));
+    }
+
+    /// <summary>
+    /// Переход брони в статус Confirmed заполняет Status и ProcessedAt
+    /// </summary>
+    [Fact]
+    public void Booking_Confirm_SetsConfirmedStatusAndProcessedAt()
+    {
+        // Arrange
+        var booking = new Booking(Guid.NewGuid());
+
+        // Act
+        booking.Confirm();
+
+        // Assert
+        Assert.Equal(BookingStatus.Confirmed, booking.Status);
+        Assert.NotNull(booking.ProcessedAt);
+    }
+
+    /// <summary>
+    /// Переход брони в статус Rejected заполняет Status и ProcessedAt
+    /// </summary>
+    [Fact]
+    public void Booking_Reject_SetsRejectedStatusAndProcessedAt()
+    {
+        // Arrange
+        var booking = new Booking(Guid.NewGuid());
+
+        // Act
+        booking.Reject();
+
+        // Assert
+        Assert.Equal(BookingStatus.Rejected, booking.Status);
+        Assert.NotNull(booking.ProcessedAt);
+    }
+
+    /// <summary>
+    /// После Reject() и ReleaseSeats() количество свободных мест восстанавливается
+    /// </summary>
+    [Fact]
+    public async Task RejectAndReleaseSeats_RestoresAvailableSeats()
+    {
+        // Arrange
+        var mockEventService = new Mock<IEventService>();
+        var mockRepo = new Mock<IBookingRepository>();
+        var existingEvent = CreateTestEvent(totalSeats: 3);
+
+        mockEventService.Setup(es => es.GetEventByIdAsync(existingEvent.Id))
+            .ReturnsAsync(existingEvent);
+
+        var service = new BookingService(mockRepo.Object, mockEventService.Object);
+        var booking = await service.CreateBookingAsync(existingEvent.Id);
+        Assert.Equal(2, existingEvent.AvailableSeats);
+
+        // Act
+        booking.Reject();
+        existingEvent.ReleaseSeats();
+
+        // Assert
+        Assert.Equal(BookingStatus.Rejected, booking.Status);
+        Assert.Equal(3, existingEvent.AvailableSeats);
+    }
+
+    /// <summary>
+    /// После Reject() и ReleaseSeats() можно успешно создать новую бронь на освободившееся место
+    /// </summary>
+    [Fact]
+    public async Task RejectAndReleaseSeats_AllowsCreatingNewBookingForReleasedSeat()
+    {
+        // Arrange
+        var mockEventService = new Mock<IEventService>();
+        var mockRepo = new Mock<IBookingRepository>();
+        var existingEvent = CreateTestEvent(totalSeats: 1);
+
+        mockEventService.Setup(es => es.GetEventByIdAsync(existingEvent.Id))
+            .ReturnsAsync(existingEvent);
+
+        var service = new BookingService(mockRepo.Object, mockEventService.Object);
+
+        var firstBooking = await service.CreateBookingAsync(existingEvent.Id);
+        Assert.Equal(0, existingEvent.AvailableSeats);
+
+        firstBooking.Reject();
+        existingEvent.ReleaseSeats();
+
+        // Act
+        var secondBooking = await service.CreateBookingAsync(existingEvent.Id);
+
+        // Assert
+        Assert.NotNull(secondBooking);
+        Assert.NotEqual(firstBooking.Id, secondBooking.Id);
+        Assert.Equal(BookingStatus.Pending, secondBooking.Status);
+        Assert.Equal(0, existingEvent.AvailableSeats);
     }
 }

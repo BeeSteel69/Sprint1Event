@@ -8,23 +8,28 @@ namespace Sprint1;
 
 public class BookingProcessorServiceTests
 {
-    private static IServiceScopeFactory CreateScopeFactory(IBookingRepository repository)
+    private static IServiceScopeFactory CreateScopeFactory(
+    IBookingRepository bookingRepository,
+    IEventRepository? eventRepository = null)
     {
-        var serviceProvider = new Mock<IServiceProvider>();
-        serviceProvider
-            .Setup(sp => sp.GetService(typeof(IBookingRepository)))
-            .Returns(repository);
+        if (eventRepository is null)
+        {
+            var mockEventRepo = new Mock<IEventRepository>();
+            mockEventRepo
+                .Setup(r => r.GetByIdAsync(It.IsAny<Guid>()))
+                .ReturnsAsync(() => Event.Create(
+                    "Test Event",
+                    DateTime.UtcNow.AddDays(1),
+                    DateTime.UtcNow.AddDays(2),
+                    totalSeats: 10));
+            eventRepository = mockEventRepo.Object;
+        }
 
-        var scope = new Mock<IServiceScope>();
-        scope.Setup(s => s.ServiceProvider).Returns(serviceProvider.Object);
+        var services = new ServiceCollection();
+        services.AddScoped(_ => bookingRepository);
+        services.AddScoped(_ => eventRepository);
 
-        var scopeFactory = new Mock<IServiceScopeFactory>();
-
-        // CreateAsyncScope() — статический метод расширения, который Moq не перехватывает;
-        // для IServiceScopeFactory без реализации IAsyncServiceScopeFactory он делегирует вызов в CreateScope().
-        scopeFactory.Setup(f => f.CreateScope()).Returns(scope.Object);
-
-        return scopeFactory.Object;
+        return services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>();
     }
 
     private static IOptions<BookingProcessorOptions> CreateOptions(
@@ -87,8 +92,11 @@ public class BookingProcessorServiceTests
         await sut.StopAsync(CancellationToken.None);
 
         // Assert
-        Assert.Equal(BookingStatus.Pending, pending1.Status);
-        Assert.Equal(BookingStatus.Pending, pending2.Status);
+        // Assert
+        Assert.Equal(BookingStatus.Confirmed, pending1.Status);
+        Assert.NotNull(pending1.ProcessedAt);
+        Assert.Equal(BookingStatus.Confirmed, pending2.Status);
+        Assert.NotNull(pending2.ProcessedAt);
 
         mockRepo.Verify(
             r => r.UpdateAsync(It.Is<Booking>(b =>
@@ -191,13 +199,16 @@ public class BookingProcessorServiceTests
         await sut.StopAsync(CancellationToken.None);
 
         // Assert
-        Assert.Equal(BookingStatus.Pending, pending.Status);
+        Assert.Equal(BookingStatus.Confirmed, pending.Status);
+        Assert.NotNull(pending.ProcessedAt);
+
         mockRepo.Verify(
             r => r.UpdateAsync(It.Is<Booking>(b =>
                 b.Id == pending.Id &&
                 b.Status == BookingStatus.Confirmed &&
                 b.ProcessedAt != null)),
             Times.Once);
+
         mockLogger.Verify(
             l => l.Log(
                 LogLevel.Error,
