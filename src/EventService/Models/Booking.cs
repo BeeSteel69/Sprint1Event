@@ -50,6 +50,23 @@ public class Booking
         CreatedAt = DateTime.UtcNow;
         ProcessedAt = null;
     }
+    /// <summary>
+    /// Подтверждает бронирование
+    /// </summary>
+    public void Confirm()
+    {
+        Status = BookingStatus.Confirmed;
+        ProcessedAt = DateTime.UtcNow;
+    }
+
+    /// <summary>
+    /// Отклоняет бронирование
+    /// </summary>
+    public void Reject()
+    {
+        Status = BookingStatus.Rejected;
+        ProcessedAt = DateTime.UtcNow;
+    }
 }
 
 /// <summary>
