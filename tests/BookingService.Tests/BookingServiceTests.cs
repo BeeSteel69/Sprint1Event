@@ -94,7 +94,8 @@ public class BookingServiceTests
         var bookingIds = bookings.Select(b => b.Id).ToList();
 
         Assert.Equal(bookingCount, bookings.Count);
-        Assert.Distinct(bookingIds);
+        Assert.Equal(bookingCount, bookingIds.Distinct().Count());
+
         Assert.All(bookings, b =>
         {
             Assert.NotEqual(Guid.Empty, b.Id);
@@ -198,7 +199,7 @@ public class BookingServiceTests
 
         Assert.Equal(totalSeats, successfulBookings.Count);
         Assert.Equal(totalRequests - totalSeats, rejectedExceptions.Count);
-        Assert.Distinct(successfulBookings.Select(b => b.Id));
+        Assert.Equal(totalSeats, successfulBookings.Select(b => b.Id).Distinct().Count());
         Assert.All(successfulBookings, b =>
         {
             Assert.NotEqual(Guid.Empty, b.Id);
