@@ -2,6 +2,7 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Moq;
+using System.Collections.Concurrent;
 
 namespace Sprint1;
 
@@ -140,11 +141,13 @@ public class BookingServiceTests
     /// <summary>
     /// Конкурентное бронирование в пределах вместимости возвращает уникальные Id для всех броней
     /// </summary>
+    /// <returns></returns>
     [Fact]
-    public async Task CreateBookingAsync_ConcurrentRequestsWithinCapacity_ReturnsUniqueIds()
+    public async Task CreateBookingAsync_ConcurrentRequestsExceedingCapacity_PreventsOverbooking()
     {
         // Arrange
-        const int totalSeats = 10;
+        const int totalSeats = 5;
+        const int totalRequests = 20;
 
         var storage = new InMemoryStorage();
         var eventRepository = new InMemoryEventRepository(storage);
@@ -153,7 +156,7 @@ public class BookingServiceTests
 
         var createdEventInfo = await eventService.CreateEventAsync(new EventDto
         {
-            Title = "Concurrent Unique ID Event",
+            Title = "Concurrent Overbooking Event",
             StartAt = DateTime.UtcNow.AddDays(1),
             EndAt = DateTime.UtcNow.AddDays(2),
             TotalSeats = totalSeats
@@ -162,30 +165,50 @@ public class BookingServiceTests
         var bookingService = new BookingService(bookingRepository, eventService);
         var startBarrier = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
+        var successfulBookings = new ConcurrentBag<Booking>();
+        var rejectedExceptions = new ConcurrentBag<NoAvailableSeatsException>();
+        var seatsAfterEachSuccess = new ConcurrentBag<int>();
+
         // Act
-        var tasks = Enumerable.Range(0, totalSeats)
+        var tasks = Enumerable.Range(0, totalRequests)
             .Select(_ => Task.Run(async () =>
             {
                 await startBarrier.Task;
-                return await bookingService.CreateBookingAsync(createdEventInfo.Id);
+
+                try
+                {
+                    var booking = await bookingService.CreateBookingAsync(createdEventInfo.Id);
+                    successfulBookings.Add(booking);
+
+                    var eventSnapshot = await eventService.GetEventByIdAsync(createdEventInfo.Id);
+                    seatsAfterEachSuccess.Add(eventSnapshot.AvailableSeats);
+                }
+                catch (NoAvailableSeatsException ex)
+                {
+                    rejectedExceptions.Add(ex);
+                }
             }))
             .ToList();
 
         startBarrier.SetResult();
-        var bookings = await Task.WhenAll(tasks);
+        await Task.WhenAll(tasks);
 
         // Assert
         var updatedEvent = await eventService.GetEventByIdAsync(createdEventInfo.Id);
 
-        Assert.Equal(totalSeats, bookings.Length);
-        Assert.Distinct(bookings.Select(b => b.Id));
-        Assert.All(bookings, b =>
+        Assert.Equal(totalSeats, successfulBookings.Count);
+        Assert.Equal(totalRequests - totalSeats, rejectedExceptions.Count);
+        Assert.Distinct(successfulBookings.Select(b => b.Id));
+        Assert.All(successfulBookings, b =>
         {
             Assert.NotEqual(Guid.Empty, b.Id);
             Assert.Equal(BookingStatus.Pending, b.Status);
         });
+
+        Assert.All(seatsAfterEachSuccess, seats => Assert.InRange(seats, 0, totalSeats - 1));
         Assert.Equal(0, updatedEvent.AvailableSeats);
     }
+
 
     /// <summary>
     /// Получить бронь по id
