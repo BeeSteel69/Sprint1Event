@@ -40,8 +40,7 @@ public class BookingProcessorServiceTests
         return Options.Create(new BookingProcessorOptions
         {
             PollingIntervalSeconds = pollingIntervalSeconds,
-            ProcessingDelaySeconds = processingDelaySeconds,
-            MaxDegreeOfParallelism = maxDegreeOfParallelism
+            ProcessingDelaySeconds = processingDelaySeconds
         });
     }
 

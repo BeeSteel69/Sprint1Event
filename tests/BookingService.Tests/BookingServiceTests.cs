@@ -271,8 +271,7 @@ public class BookingServiceTests
         var options = Options.Create(new BookingProcessorOptions
         {
             PollingIntervalSeconds = 1,
-            ProcessingDelaySeconds = 0,
-            MaxDegreeOfParallelism = 1
+            ProcessingDelaySeconds = 0
         });
 
         // Передайте сюда актуальные параметры конструктора вашего BookingProcessorService
