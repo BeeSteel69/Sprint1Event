@@ -7,6 +7,7 @@ namespace Sprint1;
 /// </summary>
 public class Event
 {
+    private readonly object _seatLock = new();
     /// <summary>
     /// ID события
     /// </summary>
@@ -95,15 +96,19 @@ public class Event
             throw new ValidationException("Общее количество мест (TotalSeats) обязательно и должно быть >= 1.");
         }
 
-        var bookedSeats = TotalSeats - AvailableSeats;
-        if (newTotalSeats < bookedSeats)
+        lock (_seatLock)
         {
-            throw new ValidationException($"Нельзя уменьшить количество мест до {newTotalSeats}, так как уже забронировано {bookedSeats}.");
-        }
+            var bookedSeats = TotalSeats - AvailableSeats;
+            if (newTotalSeats < bookedSeats)
+            {
+                throw new ValidationException($"Нельзя уменьшить количество мест до {newTotalSeats}, так как уже забронировано {bookedSeats}.");
+            }
 
-        TotalSeats = newTotalSeats;
-        AvailableSeats = newTotalSeats - bookedSeats;
+            TotalSeats = newTotalSeats;
+            AvailableSeats = newTotalSeats - bookedSeats;
+        }
     }
+
     /// <summary>
     /// Проверка наличия свободных мест
     /// </summary>
@@ -130,11 +135,14 @@ public class Event
     public void ReleaseSeats(int count = 1)
     {
         if (count <= 0)
-            throw new ValidationException("Количество освобождаемых мест должно быть больше нуля.");
+            throw new InvalidOperationException("Количество мест должно быть больше нуля.");
 
-        if (AvailableSeats + count > TotalSeats)
-            throw new InvalidOperationException("Количество свободных мест не может превышать общее количество мест.");
+        lock (_seatLock)
+        {
+            if (AvailableSeats + count > TotalSeats)
+                throw new InvalidOperationException("Невозможно освободить больше мест, чем предусмотрено вместимостью события.");
 
-        AvailableSeats += count;
+            AvailableSeats += count;
+        }
     }
 }

@@ -8,7 +8,6 @@ public class BookingService : IBookingService
     private readonly IBookingRepository _bookingRepository;
     private readonly IEventService _eventService;
 
-    private static readonly object _bookingLock = new();
     /// <summary>
     /// Конструктор
     /// </summary>
@@ -17,32 +16,38 @@ public class BookingService : IBookingService
         _bookingRepository = bookingRepository;
         _eventService = eventService;
     }
+
     /// <summary>
     /// Создать бронь по id события
     /// </summary>
     /// <param name="eventId"></param>
     /// <returns></returns>
     /// <exception cref="NoAvailableSeatsException"></exception>
-    public Task<Booking> CreateBookingAsync(Guid eventId)
+    public async Task<Booking> CreateBookingAsync(Guid eventId)
     {
-        lock (_bookingLock)
+        var eventItem = await _eventService.GetEventByIdAsync(eventId);
+
+        if (!eventItem.TryReserveSeats())
         {
-            var eventItem = _eventService.GetEventByIdAsync(eventId).GetAwaiter().GetResult();
+            throw new NoAvailableSeatsException("No available seats for this event");
+        }
 
-            if (!eventItem.TryReserveSeats())
-            {
-                throw new NoAvailableSeatsException("No available seats for this event");
-            }
-
-            _eventService.UpdateEventAsync(eventItem).GetAwaiter().GetResult();
+        try
+        {
+            await _eventService.UpdateEventAsync(eventItem);
 
             var booking = new Booking(eventId);
+            await _bookingRepository.AddAsync(booking);
 
-            _bookingRepository.AddAsync(booking).GetAwaiter().GetResult();
-
-            return Task.FromResult(booking);
+            return booking;
+        }
+        catch
+        {
+            eventItem.ReleaseSeats();
+            throw;
         }
     }
+
     /// <summary>
     /// Получить бронь по id
     /// </summary>

@@ -11,7 +11,6 @@ public class BookingProcessorService(
     ILogger<BookingProcessorService> logger) : BackgroundService
 {
     private readonly BookingProcessorOptions _options = options.Value;
-    private readonly SemaphoreSlim _processingSemaphore = new(1, 1);
 
     /// <summary>
     /// Основной метод работы фонового сервиса
@@ -75,39 +74,30 @@ public class BookingProcessorService(
         {
             logger.LogInformation("Начата обработка брони ID {BookingId}...", booking.Id);
 
-            // Имитация внешнего вызова ДО захвата семафора — выполняется параллельно
+            // Имитация внешнего вызова
             await Task.Delay(processingDelay, stoppingToken);
 
-            // Захватываем семафор для безопасной проверки события и записи в хранилище
-            await _processingSemaphore.WaitAsync(stoppingToken);
-            try
+            await using var writeScope = scopeFactory.CreateAsyncScope();
+            var bookingRepository = writeScope.ServiceProvider.GetRequiredService<IBookingRepository>();
+            var eventRepository = writeScope.ServiceProvider.GetRequiredService<IEventRepository>();
+
+            var eventItem = await eventRepository.GetByIdAsync(booking.EventId);
+            if (eventItem is null)
             {
-                await using var writeScope = scopeFactory.CreateAsyncScope();
-                var bookingRepository = writeScope.ServiceProvider.GetRequiredService<IBookingRepository>();
-                var eventRepository = writeScope.ServiceProvider.GetRequiredService<IEventRepository>();
-
-                var eventItem = await eventRepository.GetByIdAsync(booking.EventId);
-                if (eventItem is null)
-                {
-                    booking.Reject();
-                    await bookingRepository.UpdateAsync(booking);
-
-                    logger.LogWarning(
-                        "Бронь {BookingId} отклонена: событие {EventId} не найдено.",
-                        booking.Id,
-                        booking.EventId);
-                    return;
-                }
-
-                booking.Confirm();
+                booking.Reject();
                 await bookingRepository.UpdateAsync(booking);
 
-                logger.LogInformation("Бронь {BookingId} обработана и подтверждена.", booking.Id);
+                logger.LogWarning(
+                    "Бронь {BookingId} отклонена: событие {EventId} не найдено.",
+                    booking.Id,
+                    booking.EventId);
+                return;
             }
-            finally
-            {
-                _processingSemaphore.Release();
-            }
+
+            booking.Confirm();
+            await bookingRepository.UpdateAsync(booking);
+
+            logger.LogInformation("Бронь {BookingId} обработана и подтверждена.", booking.Id);
         }
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
         {
@@ -121,7 +111,6 @@ public class BookingProcessorService(
                 "Непредвиденная ошибка при обработке брони {BookingId}. Отклоняем бронь и возвращаем место.",
                 booking.Id);
 
-            await _processingSemaphore.WaitAsync(CancellationToken.None);
             try
             {
                 await using var rollbackScope = scopeFactory.CreateAsyncScope();
@@ -141,10 +130,6 @@ public class BookingProcessorService(
             catch (Exception rollbackEx)
             {
                 logger.LogError(rollbackEx, "Критическая ошибка при откате брони {BookingId}.", booking.Id);
-            }
-            finally
-            {
-                _processingSemaphore.Release();
             }
         }
     }
