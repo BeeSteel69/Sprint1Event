@@ -69,10 +69,14 @@ public class BookingProcessorService(
     private async Task ProcessBookingAsync(Booking booking, CancellationToken stoppingToken)
     {
         var processingDelay = TimeSpan.FromSeconds(_options.ProcessingDelaySeconds);
+        var startedAt = DateTimeOffset.UtcNow;
 
         try
         {
-            logger.LogInformation("Начата обработка брони ID {BookingId}...", booking.Id);
+            logger.LogInformation(
+                "Начата обработка брони ID {BookingId} в {StartedAt:O}...",
+                booking.Id,
+                startedAt);
 
             // Имитация внешнего вызова
             await Task.Delay(processingDelay, stoppingToken);
@@ -87,17 +91,27 @@ public class BookingProcessorService(
                 booking.Reject();
                 await bookingRepository.UpdateAsync(booking);
 
+                var rejectedAt = DateTimeOffset.UtcNow;
                 logger.LogWarning(
-                    "Бронь {BookingId} отклонена: событие {EventId} не найдено.",
+                    "Бронь {BookingId} отклонена: событие {EventId} не найдено. Старт: {StartedAt:O}, окончание: {FinishedAt:O} ({DurationMs} мс).",
                     booking.Id,
-                    booking.EventId);
+                    booking.EventId,
+                    startedAt,
+                    rejectedAt,
+                    (rejectedAt - startedAt).TotalMilliseconds);
                 return;
             }
 
             booking.Confirm();
             await bookingRepository.UpdateAsync(booking);
 
-            logger.LogInformation("Бронь {BookingId} обработана и подтверждена.", booking.Id);
+            var finishedAt = DateTimeOffset.UtcNow;
+            logger.LogInformation(
+                "Бронь {BookingId} обработана и подтверждена. Старт: {StartedAt:O}, окончание: {FinishedAt:O} ({DurationMs} мс).",
+                booking.Id,
+                startedAt,
+                finishedAt,
+                (finishedAt - startedAt).TotalMilliseconds);
         }
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
         {
@@ -106,10 +120,14 @@ public class BookingProcessorService(
         }
         catch (Exception ex)
         {
+            var failedAt = DateTimeOffset.UtcNow;
             logger.LogError(
                 ex,
-                "Непредвиденная ошибка при обработке брони {BookingId}. Отклоняем бронь и возвращаем место.",
-                booking.Id);
+                "Непредвиденная ошибка при обработке брони {BookingId} (старт: {StartedAt:O}, сбой: {FinishedAt:O}, длительность: {DurationMs} мс). Отклоняем бронь и возвращаем место.",
+                booking.Id,
+                startedAt,
+                failedAt,
+                (failedAt - startedAt).TotalMilliseconds);
 
             try
             {
