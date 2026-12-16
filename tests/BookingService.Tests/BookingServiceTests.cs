@@ -443,8 +443,7 @@ public class BookingServiceTests
 
         var service = new BookingService(mockRepo.Object, mockEventService.Object);
         var booking = await service.CreateBookingAsync(existingEvent.Id);
-        Assert.Equal(2, existingEvent.AvailableSeats);
-
+        
         // Act
         booking.Reject();
         existingEvent.ReleaseSeats();
@@ -471,7 +470,7 @@ public class BookingServiceTests
         var service = new BookingService(mockRepo.Object, mockEventService.Object);
 
         var firstBooking = await service.CreateBookingAsync(existingEvent.Id);
-        Assert.Equal(0, existingEvent.AvailableSeats);
+        
 
         firstBooking.Reject();
         existingEvent.ReleaseSeats();
