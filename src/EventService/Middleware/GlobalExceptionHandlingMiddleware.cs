@@ -62,7 +62,7 @@ public class GlobalExceptionHandlingMiddleware
 
         var detail = ex switch
         {
-            ValidationException or InvalidOperationException or KeyNotFoundException => ex.Message,
+            ValidationException or InvalidOperationException or KeyNotFoundException or NoAvailableSeatsException => ex.Message,
             _ => "Произошла внутренняя ошибка сервера. Обратитесь в поддержку, указав traceId."
         };
 
