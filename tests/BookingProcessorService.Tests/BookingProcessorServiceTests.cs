@@ -91,7 +91,6 @@ public class BookingProcessorServiceTests
         await sut.StopAsync(CancellationToken.None);
 
         // Assert
-        // Assert
         Assert.Equal(BookingStatus.Confirmed, pending1.Status);
         Assert.NotNull(pending1.ProcessedAt);
         Assert.Equal(BookingStatus.Confirmed, pending2.Status);

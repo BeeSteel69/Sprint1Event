@@ -134,17 +134,16 @@ public class Event
     /// Освобождение мест
     /// </summary>
     /// <param name="count"></param>
-    /// <exception cref="ArgumentOutOfRangeException"></exception>
-    /// <exception cref="InvalidOperationException"></exception>
+    /// <exception cref="ValidationException"></exception>
     public void ReleaseSeats(int count = 1)
     {
         if (count <= 0)
-            throw new InvalidOperationException("Количество мест должно быть больше нуля.");
+            throw new ValidationException("Количество мест должно быть больше нуля.");
 
         lock (_seatLock)
         {
             if (AvailableSeats + count > TotalSeats)
-                throw new InvalidOperationException("Невозможно освободить больше мест, чем предусмотрено вместимостью события.");
+                throw new ValidationException("Невозможно освободить больше мест, чем предусмотрено вместимостью события.");
 
             AvailableSeats += count;
         }

@@ -140,9 +140,8 @@ public class BookingServiceTests
         mockRepo.Verify(r => r.AddAsync(It.IsAny<Booking>()), Times.Never);
     }
     /// <summary>
-    /// Конкурентное бронирование в пределах вместимости возвращает уникальные Id для всех броней
+    /// Конкурентное бронирование с превышением вместимости предотвращает овербукинг и отклоняет лишние запросы
     /// </summary>
-    /// <returns></returns>
     [Fact]
     public async Task CreateBookingAsync_ConcurrentRequestsExceedingCapacity_PreventsOverbooking()
     {
@@ -168,7 +167,6 @@ public class BookingServiceTests
 
         var successfulBookings = new ConcurrentBag<Booking>();
         var rejectedExceptions = new ConcurrentBag<NoAvailableSeatsException>();
-        var seatsAfterEachSuccess = new ConcurrentBag<int>();
 
         // Act
         var tasks = Enumerable.Range(0, totalRequests)
@@ -180,9 +178,6 @@ public class BookingServiceTests
                 {
                     var booking = await bookingService.CreateBookingAsync(createdEventInfo.Id);
                     successfulBookings.Add(booking);
-
-                    var eventSnapshot = await eventService.GetEventByIdAsync(createdEventInfo.Id);
-                    seatsAfterEachSuccess.Add(eventSnapshot.AvailableSeats);
                 }
                 catch (NoAvailableSeatsException ex)
                 {
@@ -196,17 +191,18 @@ public class BookingServiceTests
 
         // Assert
         var updatedEvent = await eventService.GetEventByIdAsync(createdEventInfo.Id);
+        var storedBookings = await bookingRepository.GetAllAsync();
 
         Assert.Equal(totalSeats, successfulBookings.Count);
         Assert.Equal(totalRequests - totalSeats, rejectedExceptions.Count);
         Assert.Equal(totalSeats, successfulBookings.Select(b => b.Id).Distinct().Count());
+        Assert.Equal(totalSeats, storedBookings.Count(b => b.EventId == createdEventInfo.Id));
         Assert.All(successfulBookings, b =>
         {
             Assert.NotEqual(Guid.Empty, b.Id);
             Assert.Equal(BookingStatus.Pending, b.Status);
         });
 
-        Assert.All(seatsAfterEachSuccess, seats => Assert.InRange(seats, 0, totalSeats - 1));
         Assert.Equal(0, updatedEvent.AvailableSeats);
     }
 
@@ -251,7 +247,6 @@ public class BookingServiceTests
         var bookingRepository = new InMemoryBookingRepository(storage);
         var eventRepository = new InMemoryEventRepository(storage);
 
-        // 1. Создаём и сохраняем событие, чтобы процессор не отклонил бронь
         var testEvent = Event.Create(
             "Test Event",
             DateTime.UtcNow.AddDays(1),
