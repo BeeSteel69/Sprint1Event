@@ -1,10 +1,14 @@
-﻿namespace Sprint1;
+﻿using System.Collections.Concurrent;
+
+namespace Sprint1;
 
 /// <summary>
 /// Класс сервис Booking (бронирования)
 /// </summary>
 public class BookingService : IBookingService
 {
+    private static readonly ConcurrentDictionary<Guid, SemaphoreSlim> _eventLocks = new();
+
     private readonly IBookingRepository _bookingRepository;
     private readonly IEventService _eventService;
 
@@ -25,26 +29,36 @@ public class BookingService : IBookingService
     /// <exception cref="NoAvailableSeatsException"></exception>
     public async Task<Booking> CreateBookingAsync(Guid eventId)
     {
-        var eventItem = await _eventService.GetEventByIdAsync(eventId);
-
-        if (!eventItem.TryReserveSeats())
-        {
-            throw new NoAvailableSeatsException("No available seats for this event");
-        }
+        var semaphore = _eventLocks.GetOrAdd(eventId, _ => new SemaphoreSlim(1, 1));
+        await semaphore.WaitAsync();
 
         try
         {
-            await _eventService.UpdateEventAsync(eventItem);
+            var eventItem = await _eventService.GetEventByIdAsync(eventId);
 
-            var booking = new Booking(eventId);
-            await _bookingRepository.AddAsync(booking);
+            if (!eventItem.TryReserveSeats())
+            {
+                throw new NoAvailableSeatsException("No available seats for this event");
+            }
 
-            return booking;
+            try
+            {
+                await _eventService.UpdateEventAsync(eventItem);
+
+                var booking = new Booking(eventId);
+                await _bookingRepository.AddAsync(booking);
+
+                return booking;
+            }
+            catch
+            {
+                eventItem.ReleaseSeats();
+                throw;
+            }
         }
-        catch
+        finally
         {
-            eventItem.ReleaseSeats();
-            throw;
+            semaphore.Release();
         }
     }
 

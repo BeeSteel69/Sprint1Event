@@ -114,18 +114,22 @@ public class Event
     /// </summary>
     /// <param name="count"></param>
     /// <returns></returns>
-    /// <exception cref="ArgumentOutOfRangeException"></exception>
+    /// <exception cref="ValidationException"></exception>
     public bool TryReserveSeats(int count = 1)
     {
         if (count <= 0)
             throw new ValidationException("Количество бронируемых мест должно быть больше нуля.");
 
-        if (AvailableSeats < count)
-            return false;
+        lock (_seatLock)
+        {
+            if (AvailableSeats < count)
+                return false;
 
-        AvailableSeats -= count;
-        return true;
+            AvailableSeats -= count;
+            return true;
+        }
     }
+
     /// <summary>
     /// Освобождение мест
     /// </summary>
