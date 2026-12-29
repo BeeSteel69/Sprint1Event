@@ -26,12 +26,12 @@ public class EventService : IEventService
     {
         if (page < 1)
         {
-            throw new ValidationException("Номер страницы (page) должен быть >= 1");
+            throw new ValidationException("Номер страницы (page) должен быть >= 1.");
         }
 
         if (pageSize < 1)
         {
-            throw new ValidationException("Размер страницы (pageSize) должен быть >= 1");
+            throw new ValidationException("Размер страницы (pageSize) должен быть >= 1.");
         }
 
         var query = await _eventRepository.GetAllAsync();
@@ -65,7 +65,7 @@ public class EventService : IEventService
     public async Task<Event> GetEventByIdAsync(Guid id)
     {
         var eventItem = await _eventRepository.GetByIdAsync(id);
-        return eventItem != null ? eventItem : throw new InvalidOperationException("Невозможно получить несуществующее событие");
+        return eventItem != null ? eventItem : throw new InvalidOperationException("Невозможно получить несуществующее событие.");
     }
 
     /// <summary>
@@ -74,33 +74,61 @@ public class EventService : IEventService
     /// <param name="dto"></param>
     /// <returns></returns>
     /// <exception cref="ValidationException"></exception>
-    public async Task<Event> CreateEventAsync(EventDto dto)
+    public async Task<EventInfo> CreateEventAsync(EventDto dto)
     {
         if (string.IsNullOrWhiteSpace(dto.Title))
         {
-            throw new ValidationException("Название события обязательно для заполнения");
+            throw new ValidationException("Название события обязательно для заполнения.");
         }
 
         if (dto.StartAt is null or { Year: 1 })
         {
-            throw new ValidationException("Необходимо указать время начала события");
+            throw new ValidationException("Необходимо указать время начала события.");
         }
 
         if (dto.EndAt is null or { Year: 1 })
         {
-            throw new ValidationException("Необходимо указать время окончания события");
+            throw new ValidationException("Необходимо указать время окончания события.");
         }
 
         if (dto.EndAt <= dto.StartAt)
         {
-            throw new ValidationException("Дата окончания (EndAt) должна быть строго позже даты начала (StartAt)");
+            throw new ValidationException("Дата окончания (EndAt) должна быть строго позже даты начала (StartAt).");
         }
 
-        var newEvent = new Event(dto.Title, dto.StartAt.Value, dto.EndAt.Value, description: dto.Description);
+        if (dto.TotalSeats is null || dto.TotalSeats < 1)
+        {
+            throw new ValidationException("Общее количество мест (TotalSeats) обязательно и должно быть >= 1.");
+        }
+
+        var newEvent = Event.Create(
+            dto.Title,
+            dto.StartAt.Value,
+            dto.EndAt.Value,
+            dto.TotalSeats.Value,
+            description: dto.Description);
 
         await _eventRepository.AddAsync(newEvent);
 
-        return newEvent;
+        return new EventInfo
+        {
+            Id = newEvent.Id,
+            Title = newEvent.Title,
+            Description = newEvent.Description,
+            StartAt = newEvent.StartAt,
+            EndAt = newEvent.EndAt,
+            TotalSeats = newEvent.TotalSeats,
+            AvailableSeats = newEvent.AvailableSeats
+        };
+    }
+    /// <summary>
+    /// Метод изменения события (внутренняя системная операция)
+    /// </summary>
+    /// <param name="eventItem"></param>
+    /// <returns></returns>
+    public async Task UpdateEventAsync(Event eventItem)
+    {
+        await _eventRepository.UpdateAsync(eventItem);
     }
 
     /// <summary>
@@ -111,42 +139,57 @@ public class EventService : IEventService
     /// <returns></returns>
     /// <exception cref="ValidationException"></exception>
     /// <exception cref="InvalidOperationException"></exception>
-    public async Task<Event> UpdateEventAsync(Guid id, EventDto dto)
+    public async Task<EventInfo> UpdateEventAsync(Guid id, EventDto dto)
     {
         if (string.IsNullOrWhiteSpace(dto.Title))
         {
-            throw new ValidationException("Название события обязательно для заполнения");
+            throw new ValidationException("Название события обязательно для заполнения.");
         }
 
         if (dto.StartAt is null or { Year: 1 })
         {
-            throw new ValidationException("Необходимо указать время начала события");
+            throw new ValidationException("Необходимо указать время начала события.");
         }
 
         if (dto.EndAt is null or { Year: 1 })
         {
-            throw new ValidationException("Необходимо указать время окончания события");
+            throw new ValidationException("Необходимо указать время окончания события.");
         }
 
         if (dto.EndAt <= dto.StartAt)
         {
-            throw new ValidationException("Дата окончания (EndAt) должна быть строго позже даты начала (StartAt)");
+            throw new ValidationException("Дата окончания (EndAt) должна быть строго позже даты начала (StartAt).");
+        }
+
+        if (dto.TotalSeats is null || dto.TotalSeats <= 0)
+        {
+            throw new ValidationException("Общее количество мест (TotalSeats) обязательно и должно быть больше нуля.");
         }
 
         var existingEvent = await _eventRepository.GetByIdAsync(id);
         if (existingEvent == null)
         {
-            throw new InvalidOperationException("Невозможно обновить несуществующее событие");
+            throw new InvalidOperationException("Невозможно обновить несуществующее событие.");
         }
 
         existingEvent.Title = dto.Title;
         existingEvent.Description = dto.Description;
         existingEvent.StartAt = dto.StartAt.Value;
         existingEvent.EndAt = dto.EndAt.Value;
+        existingEvent.UpdateTotalSeats(dto.TotalSeats.Value);
 
         await _eventRepository.UpdateAsync(existingEvent);
 
-        return existingEvent;
+        return new EventInfo
+        {
+            Id = existingEvent.Id,
+            Title = existingEvent.Title,
+            Description = existingEvent.Description,
+            StartAt = existingEvent.StartAt,
+            EndAt = existingEvent.EndAt,
+            TotalSeats = existingEvent.TotalSeats,
+            AvailableSeats = existingEvent.AvailableSeats
+        };
     }
 
     /// <summary>
@@ -160,7 +203,7 @@ public class EventService : IEventService
         var existingEvent = await _eventRepository.GetByIdAsync(id);
         if (existingEvent == null)
         {
-            throw new InvalidOperationException("Невозможно удалить несуществующее событие");
+            throw new InvalidOperationException("Невозможно удалить несуществующее событие.");
         }
 
         await _eventRepository.DeleteAsync(id);

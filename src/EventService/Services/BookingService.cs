@@ -1,12 +1,17 @@
-﻿namespace Sprint1;
+﻿using System.Collections.Concurrent;
+
+namespace Sprint1;
 
 /// <summary>
 /// Класс сервис Booking (бронирования)
 /// </summary>
 public class BookingService : IBookingService
 {
+    private static readonly ConcurrentDictionary<Guid, SemaphoreSlim> _eventLocks = new();
+
     private readonly IBookingRepository _bookingRepository;
     private readonly IEventService _eventService;
+
     /// <summary>
     /// Конструктор
     /// </summary>
@@ -15,22 +20,48 @@ public class BookingService : IBookingService
         _bookingRepository = bookingRepository;
         _eventService = eventService;
     }
+
     /// <summary>
     /// Создать бронь по id события
     /// </summary>
     /// <param name="eventId"></param>
     /// <returns></returns>
+    /// <exception cref="NoAvailableSeatsException"></exception>
     public async Task<Booking> CreateBookingAsync(Guid eventId)
     {
-        if (!await _eventService.EventExistsAsync(eventId))
-            throw new InvalidOperationException("Невозможно создать бронь по несуществующему событию");
+        var semaphore = _eventLocks.GetOrAdd(eventId, _ => new SemaphoreSlim(1, 1));
+        await semaphore.WaitAsync();
 
-        var booking = new Booking(eventId);
+        try
+        {
+            var eventItem = await _eventService.GetEventByIdAsync(eventId);
 
-        await _bookingRepository.AddAsync(booking);
+            if (!eventItem.TryReserveSeats())
+            {
+                throw new NoAvailableSeatsException("No available seats for this event");
+            }
 
-        return booking;
+            try
+            {
+                await _eventService.UpdateEventAsync(eventItem);
+
+                var booking = new Booking(eventId);
+                await _bookingRepository.AddAsync(booking);
+
+                return booking;
+            }
+            catch
+            {
+                eventItem.ReleaseSeats();
+                throw;
+            }
+        }
+        finally
+        {
+            semaphore.Release();
+        }
     }
+
     /// <summary>
     /// Получить бронь по id
     /// </summary>

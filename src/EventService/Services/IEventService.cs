@@ -22,14 +22,20 @@ public interface IEventService
     /// Создать событие через Dto
     /// </summary>
     /// <param name="eventDto"></param>
-    Task<Event> CreateEventAsync(EventDto eventDto);
+    Task<EventInfo> CreateEventAsync(EventDto eventDto);
+    /// <summary>
+    /// Обновить (внутренняя системная операция)
+    /// </summary>
+    /// <param name="eventItem"></param>
+    /// <returns></returns>
+    Task UpdateEventAsync(Event eventItem);
 
     /// <summary>
     /// Обновить событие через Dto
     /// </summary>
     /// <param name="id"></param>
     /// <param name="eventDto"></param>
-    Task<Event> UpdateEventAsync(Guid id, EventDto eventDto);
+    Task<EventInfo> UpdateEventAsync(Guid id, EventDto eventDto);
 
     /// <summary>
     /// Удалить событие

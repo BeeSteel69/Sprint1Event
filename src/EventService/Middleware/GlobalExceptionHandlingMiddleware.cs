@@ -1,5 +1,4 @@
-﻿using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.WebUtilities;
 using System.ComponentModel.DataAnnotations;
 
@@ -62,7 +61,7 @@ public class GlobalExceptionHandlingMiddleware
 
         var detail = ex switch
         {
-            ValidationException or InvalidOperationException or KeyNotFoundException => ex.Message,
+            ValidationException or InvalidOperationException or KeyNotFoundException or NoAvailableSeatsException => ex.Message,
             _ => "Произошла внутренняя ошибка сервера. Обратитесь в поддержку, указав traceId."
         };
 
@@ -92,6 +91,7 @@ public class GlobalExceptionHandlingMiddleware
         {
             ValidationException => StatusCodes.Status400BadRequest,
             InvalidOperationException or KeyNotFoundException => StatusCodes.Status404NotFound,
+            NoAvailableSeatsException => StatusCodes.Status409Conflict,
             _ => StatusCodes.Status500InternalServerError
         };
 }

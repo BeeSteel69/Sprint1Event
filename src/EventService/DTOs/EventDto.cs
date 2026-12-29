@@ -24,4 +24,9 @@ public class EventDto
     /// Дата окончания события
     /// </summary>
     public DateTime? EndAt { get; set; }
+
+    /// <summary>
+    /// Общее количество мест на событие
+    /// </summary>
+    public int? TotalSeats { get; set; }
 }
